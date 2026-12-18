@@ -6,6 +6,11 @@ const API_TARGET = process.env.VITE_API_TARGET || 'http://localhost:3103';
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    // El selector de emojis (Emoji Mart + sus datos) va en su propio chunk y se
+    // carga solo al abrirlo; pesa ~110 KB gzip.
+    chunkSizeWarningLimit: 600,
+  },
   server: {
     allowedHosts: ['deb-tracker.educortez.com'],
     proxy: {

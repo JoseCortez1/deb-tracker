@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { Modal } from './Modal.jsx';
+import { EmojiField, EMOJI_SUGGESTIONS } from './EmojiField.jsx';
 
 export function BudgetItemModal({ open, item, index, onClose, onSave, onDelete }) {
   const titleId = useId();
@@ -29,12 +30,11 @@ export function BudgetItemModal({ open, item, index, onClose, onSave, onDelete }
       <h2 id={titleId} className="modal-title">Editar concepto</h2>
       <form onSubmit={handleSubmit} className="modal-form">
         <div className="input-group">
-          <label htmlFor={`${titleId}-emoji`}>Emoji</label>
-          <input id={`${titleId}-emoji`} type="text" value={emoji} onChange={(e) => setEmoji(e.target.value)} maxLength={8} placeholder="📌" />
-        </div>
-        <div className="input-group">
           <label htmlFor={`${titleId}-name`}>Nombre</label>
           <input id={`${titleId}-name`} type="text" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" maxLength={40} />
+        </div>
+        <div className="input-group">
+          <EmojiField label="Emoji" value={emoji} onChange={setEmoji} suggestions={EMOJI_SUGGESTIONS.budget} />
         </div>
         <div className="input-group">
           <label htmlFor={`${titleId}-amt`}>Monto mensual</label>

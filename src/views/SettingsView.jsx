@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DebtAvatar } from '../components/DebtAvatar.jsx';
+import { EmojiField, EMOJI_SUGGESTIONS } from '../components/EmojiField.jsx';
 import { EXTRA_DEBT_COLORS } from '../constants.js';
 import { fmt } from '../utils/format.js';
 
@@ -15,7 +16,7 @@ function AccountsCard({ userAccounts, setUserAccounts }) {
     if (!name.trim()) return;
     const color = EXTRA_DEBT_COLORS[userAccounts.length % EXTRA_DEBT_COLORS.length];
     setUserAccounts((prev) => [...prev, {
-      name: name.trim(), description: description.trim(), emoji: emoji.trim() || '💳', color,
+      name: name.trim(), description: description.trim(), emoji: emoji || '💳', color,
     }]);
     setName(''); setDescription(''); setEmoji('💳'); setShowAdd(false);
   };
@@ -58,9 +59,8 @@ function AccountsCard({ userAccounts, setUserAccounts }) {
             <label htmlFor="acct-desc">Descripción</label>
             <input id="acct-desc" type="text" value={description} maxLength={160} onChange={(e) => setDescription(e.target.value)} placeholder="Ej. Pagos programados, renta y deudas" />
           </div>
-          <div className="input-group" style={{ marginBottom: 8 }}>
-            <label htmlFor="acct-emoji">Emoji</label>
-            <input id="acct-emoji" type="text" value={emoji} maxLength={8} onChange={(e) => setEmoji(e.target.value)} style={{ width: 70, textAlign: 'center' }} />
+          <div className="input-group" style={{ marginBottom: 12 }}>
+            <EmojiField label="Emoji" value={emoji} onChange={setEmoji} fallback="💳" suggestions={EMOJI_SUGGESTIONS.accounts} />
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" className="btn" onClick={save} disabled={!name.trim()}>Guardar</button>

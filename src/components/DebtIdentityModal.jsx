@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { Modal } from './Modal.jsx';
+import { EmojiField, EMOJI_SUGGESTIONS } from './EmojiField.jsx';
 
 function isPngOrSvg(file) {
   const type = (file.type || '').toLowerCase();
@@ -141,14 +142,12 @@ export function DebtIdentityModal({
         </div>
 
         <div className="input-group">
-          <label htmlFor={`${titleId}-emoji`}>Emoji (si no usas imagen)</label>
-          <input
-            id={`${titleId}-emoji`}
-            type="text"
+          <EmojiField
+            label={iconUrl ? 'Emoji (se usa si quitas la imagen)' : 'Emoji'}
             value={emoji}
-            onChange={(e) => setEmoji(e.target.value)}
-            maxLength={8}
-            placeholder="💳"
+            onChange={setEmoji}
+            fallback="💳"
+            suggestions={EMOJI_SUGGESTIONS.debts}
           />
         </div>
 

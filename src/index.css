@@ -1845,3 +1845,227 @@ canvas {
     scroll-behavior: auto !important;
   }
 }
+
+/* ─── Selector de emojis (Emoji Mart) ─── */
+.emoji-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.emoji-field-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.emoji-field-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.emoji-field-trigger:hover,
+.emoji-field-trigger.is-open {
+  border-color: var(--accent);
+}
+
+.emoji-field-trigger:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(240, 192, 64, 0.15);
+}
+
+.emoji-field-current {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.emoji-field-caret {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.emoji-field-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.emoji-field-chip {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.emoji-field-chip:hover {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.emoji-field-chip.is-selected {
+  background: rgba(240, 192, 64, 0.12);
+  border-color: rgba(240, 192, 64, 0.5);
+}
+
+.emoji-field-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.emoji-field-popover {
+  position: fixed;
+  z-index: 1100;
+  border-radius: 12px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  max-width: calc(100vw - 16px);
+}
+
+.emoji-field-loading {
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  height: 380px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.emoji-mart-host em-emoji-picker {
+  --rgb-background: 17, 21, 32;
+  --rgb-color: 232, 237, 247;
+  --rgb-accent: 240, 192, 64;
+  --rgb-input: 22, 28, 45;
+  --color-border: rgba(255, 255, 255, 0.06);
+  --color-border-over: rgba(240, 192, 64, 0.4);
+  --font-family: 'JetBrains Mono', monospace;
+  --font-size: 13px;
+  --border-radius: 12px;
+  --shadow: none;
+  height: min(380px, calc(100vh - 32px));
+  max-width: calc(100vw - 16px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+/* ─── Gestión de categorías ─── */
+.category-manager-modal {
+  max-width: 480px;
+}
+
+.category-manager-section {
+  margin-bottom: 20px;
+}
+
+.category-manager-section-title {
+  font-size: 11px;
+  font-family: var(--mono);
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+}
+
+.category-manager-builtin-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.category-manager-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.category-manager-empty {
+  font-size: 13px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+.category-manager-custom-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.category-manager-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.category-manager-custom-icon {
+  font-size: 18px;
+}
+
+.category-manager-custom-name {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.category-manager-delete-btn {
+  padding: 2px 8px;
+}
+
+.category-manager-icon-row {
+  margin-bottom: 12px;
+}
+
+.category-manager-add-row {
+  display: flex;
+  gap: 8px;
+}
+
+.category-manager-name-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  outline: none;
+}
+
+.category-manager-name-input:focus {
+  border-color: var(--accent);
+}

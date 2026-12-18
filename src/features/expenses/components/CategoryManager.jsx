@@ -1,9 +1,8 @@
 import { useId, useState } from 'react';
 import { Modal } from '../../../components/Modal.jsx';
+import { EmojiField, EMOJI_SUGGESTIONS } from '../../../components/EmojiField.jsx';
 import { BUILT_IN_CATEGORIES } from '../types/expense.types.js';
 import { getCategoryIcon, getCategoryLabel } from '../utils/expense.utils.js';
-
-const ICON_OPTIONS = ['📌', '🐾', '💡', '🎮', '🎵', '📱', '👕', '🏋️', '✈️', '🎁', '💊', '📦', '🔧', '🌿', '🎨', '☕', '🍺', '🚌', '🧾', '👶'];
 
 export function CategoryManager({ open, onClose, customCategories = [], addCustomCategory, removeCustomCategory }) {
   const titleId = useId();
@@ -67,10 +66,10 @@ export function CategoryManager({ open, onClose, customCategories = [], addCusto
       </div>
       <div className="category-manager-section category-manager-add-section">
         <h3 className="category-manager-section-title">Agregar nueva categoría</h3>
+        <div className="category-manager-icon-row">
+          <EmojiField label="Icono" value={newIcon} onChange={setNewIcon} suggestions={EMOJI_SUGGESTIONS.categories} />
+        </div>
         <div className="category-manager-add-row">
-          <select className="input-select category-manager-icon-select" value={newIcon} onChange={(e) => setNewIcon(e.target.value)} aria-label="Icono">
-            {ICON_OPTIONS.map((ic) => (<option key={ic} value={ic}>{ic}</option>))}
-          </select>
           <input type="text" className="category-manager-name-input" placeholder="Nombre de la categoría" value={newName} maxLength={40}
             aria-label="Nombre de la categoría"
             onChange={(e) => { setNewName(e.target.value); setError(''); }}
