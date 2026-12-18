@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addMonths, calculatePayoffPlan, formatMonthKey, monthlyInterest, monthlyRateFromCat } from '../src/utils/payoff.js';
+import {
+  addMonths, calculatePayoffPlan, daysSince, estimateBalanceToday, formatMonthKey, monthlyInterest, monthlyRateFromCat, todayIso,
+} from '../src/utils/payoff.js';
 
 const debt = (id, currentBalance, minPayment, extra = {}) => ({
   id, name: 'Deuda ' + id, emoji: '💳', color: '#fff', initialBalance: currentBalance, currentBalance, minPayment, paid: false, ...extra,
@@ -115,4 +117,35 @@ test('avalancha ataca primero el CAT más alto y paga menos intereses', () => {
 test('una estrategia desconocida usa bola de nieve', () => {
   const plan = calculatePayoffPlan([debt('a', 1000, 100)], 5000, 0, '2027-01', { strategy: 'otra' });
   assert.equal(plan.strategy, 'snowball');
+});
+
+test('daysSince y todayIso usan la fecha local', () => {
+  const now = new Date(2026, 11, 18, 23, 30);
+  assert.equal(todayIso(now), '2026-12-18');
+  assert.equal(daysSince('2026-12-18', now), 0);
+  assert.equal(daysSince('2026-12-05', now), 13);
+  assert.equal(daysSince('2025-12-18', now), 365);
+  assert.equal(daysSince('2026-12-25', now), 0); // futura
+  assert.equal(daysSince('no-es-fecha', now), 0);
+  assert.equal(daysSince(undefined, now), 0);
+});
+
+test('estimateBalanceToday suma el interés del CAT sin tocar el saldo guardado', () => {
+  const now = new Date(2026, 11, 18);
+  const d = debt('a', 20000, 600, { annualRate: 85, balanceDate: '2025-12-18' });
+  const year = estimateBalanceToday(d, now);
+  assert.equal(year.days, 365);
+  assert.equal(year.saved, 20000);
+  assert.equal(year.balance, 37000); // un año completo = saldo × (1 + CAT)
+  assert.equal(year.interest, 17000);
+  assert.equal(d.currentBalance, 20000);
+
+  const twoWeeks = estimateBalanceToday({ ...d, balanceDate: '2026-12-04' }, now);
+  assert.ok(twoWeeks.interest > 0 && twoWeeks.interest < monthlyInterest(20000, 85));
+
+  // Sin CAT, saldo de hoy, pagada o sin saldo: no hay interés que sumar.
+  assert.equal(estimateBalanceToday({ ...d, annualRate: 0 }, now).interest, 0);
+  assert.equal(estimateBalanceToday({ ...d, balanceDate: '2026-12-18' }, now).balance, 20000);
+  assert.equal(estimateBalanceToday({ ...d, paid: true }, now).balance, 0);
+  assert.equal(estimateBalanceToday({ ...d, currentBalance: 0 }, now).balance, 0);
 });

@@ -6,7 +6,7 @@ import { ExpensesPage } from './features/expenses/components/ExpensesPage.jsx';
 import { TABS } from './constants.js';
 import { usePlanData } from './hooks/usePlanData.js';
 import { useNavigation } from './navigation/NavigationContext.jsx';
-import { calculatePayoffPlan, formatMonthKey, monthlyInterest } from './utils/payoff.js';
+import { calculatePayoffPlan, estimateBalanceToday, formatMonthKey, monthlyInterest } from './utils/payoff.js';
 import { fmt, pct } from './utils/format.js';
 import { DashboardView } from './views/DashboardView.jsx';
 import { DebtsView } from './views/DebtsView.jsx';
@@ -39,6 +39,8 @@ export default function App() {
   const minPayments = activeDebts.reduce((s, d) => s + Number(d.minPayment || 0), 0);
   const available = income - livingExpenses - minPayments;
   const monthlyInterestTotal = activeDebts.reduce((s, d) => s + monthlyInterest(d.currentBalance, d.annualRate), 0);
+  // Cálculo informativo: saldos + interés del CAT desde la fecha de cada saldo.
+  const estimatedTotal = activeDebts.reduce((s, d) => s + estimateBalanceToday(d).balance, 0);
   const payoff = useMemo(
     () => calculatePayoffPlan(debts, income, livingExpenses, startMonth, { strategy }),
     [debts, income, livingExpenses, startMonth, strategy]
@@ -140,6 +142,11 @@ export default function App() {
             <div className="label">Total restante</div>
             <div className="value">{fmt(totalCurrent)}</div>
             <div className="sub">{headerSub}</div>
+            {estimatedTotal - totalCurrent >= 1 ? (
+              <div className="sub header-estimate" title="Cálculo de la app con el CAT de cada deuda; tus saldos no se modifican">
+                ≈ {fmt(estimatedTotal)} a hoy con intereses
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { DEFAULT_BUDGET_ITEMS, EXTRA_DEBT_COLORS } from '../constants.js';
-import { addMonths, monthKeyFromDate } from '../utils/payoff.js';
+import { addMonths, monthKeyFromDate, todayIso } from '../utils/payoff.js';
 
 const CONFIG_KEYS = ['income', 'expenses', 'budget', 'userAccounts', 'startMonth', 'completedMonths', 'strategy'];
 const STRATEGY_KEYS = ['snowball', 'avalanche'];
@@ -145,8 +145,14 @@ export function usePlanData() {
     for (const id of [...pending.current.keys()]) flushDebt(id);
   }, [flushDebt]);
 
-  const patchDebt = useCallback((id, patch) => {
-    if (!debtsRef.current.some((d) => d.id === id)) return;
+  const patchDebt = useCallback((id, rawPatch) => {
+    const debt = debtsRef.current.find((d) => d.id === id);
+    if (!debt) return;
+    // Un saldo capturado a mano es un saldo «a hoy», salvo que venga con su fecha.
+    const patch = 'currentBalance' in rawPatch && !('balanceDate' in rawPatch)
+      && Number(rawPatch.currentBalance) !== Number(debt.currentBalance)
+      ? { ...rawPatch, balanceDate: todayIso() }
+      : rawPatch;
     setDebts((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)));
     queueDebtSave(id, patch);
   }, [queueDebtSave]);
@@ -168,7 +174,11 @@ export function usePlanData() {
     setDebts((prev) => prev.filter((d) => d.id !== id));
   }, []);
 
-  /** Abono a una deuda (por ejemplo desde el registro de gastos). */
+  /**
+   * Abono a una deuda (por ejemplo desde el registro de gastos). Conserva la
+   * fecha del saldo: así el estimado sigue contando el interés desde el último
+   * estado de cuenta y solo resta lo abonado.
+   */
   const payDebt = useCallback(async (id, amount) => {
     const debt = debtsRef.current.find((d) => d.id === id);
     if (!debt) return;

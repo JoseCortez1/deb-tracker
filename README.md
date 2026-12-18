@@ -11,6 +11,7 @@ Producción: https://deb-tracker.educortez.com
 - **Dashboard**: total restante, progreso global, dinero disponible para atacar, próximo objetivo y fecha estimada de libertad.
 - **Ruta al $0**: cada mes las deudas crecen con su interés, se pagan los mínimos y todo lo que sobra va a la deuda objetivo; cuando se liquida, su mínimo se suma al siguiente ataque. Dos estrategias: **bola de nieve** (menor saldo primero) o **avalancha** (mayor CAT primero); la app te dice cuánto interés ahorra una frente a la otra. Cada mes se puede marcar como cumplido.
 - **Intereses**: el CAT anual se convierte a tasa mensual efectiva, `(1 + CAT/100)^(1/12) − 1`, y se suma al saldo cada mes de la proyección. El saldo guardado no cambia solo: lo actualizas con tu estado de cuenta.
+- **Saldo estimado a hoy**: cada deuda guarda la fecha de su saldo (la fecha de corte del estado de cuenta; al capturar un saldo a mano se toma la de hoy). Con esa fecha y el CAT, la app muestra aparte, marcado como «cálculo de la app», cuánto lleva la deuda hoy: `saldo × (1 + CAT/100)^(días/365)`. Los abonos registrados en Gastos restan del saldo pero conservan la fecha. Tu saldo capturado no se modifica.
 - **Gráficas**: saldo inicial vs actual, distribución de la deuda y flujo mensual.
 - **Gastos**: registro con categorías predefinidas y personalizadas, filtros por mes, rango de fechas, categoría y recurrencia. Un gasto puede registrarse como **abono a una deuda** y baja su saldo.
 - **Emojis**: todos los campos de emoji usan un selector Emoji Mart con búsqueda y sugerencias rápidas.
@@ -98,7 +99,7 @@ Todas las rutas, salvo `/api/auth/*` y `/api/health`, piden `Authorization: Bear
 | `POST` | `/api/auth/signup` | Crea cuenta `{ email, username, password }` (contraseña de 8+ caracteres). |
 | `POST` | `/api/auth/login` | Inicia sesión `{ email, password }`. Máximo 10 intentos fallidos cada 15 min. |
 | `GET` | `/api/auth/me` | Usuario actual. |
-| `GET` `POST` | `/api/debts` | Lista o crea deudas (`annualRate` es el CAT anual en %, de 0 a 999.99). |
+| `GET` `POST` | `/api/debts` | Lista o crea deudas (`annualRate` es el CAT anual en %, de 0 a 999.99; `balanceDate` es la fecha AAAA-MM-DD del saldo, por defecto hoy). |
 | `PUT` `DELETE` | `/api/debts/:id` | Actualiza (solo los campos enviados) o elimina. |
 | `GET` `POST` | `/api/expenses` | Lista (`?month=AAAA-MM` o `?dateFrom=&dateTo=`) o crea gastos. |
 | `PUT` `DELETE` | `/api/expenses/:id` | Actualiza o elimina un gasto. |

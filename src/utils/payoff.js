@@ -32,6 +32,42 @@ export function monthlyInterest(balance, cat) {
   return Math.round(Math.max(0, Number(balance) || 0) * monthlyRateFromCat(cat) * 100) / 100;
 }
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Fecha local de hoy en formato AAAA-MM-DD. */
+export function todayIso(now = new Date()) {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** Días completos desde una fecha AAAA-MM-DD hasta hoy (0 si es hoy, futura o inválida). */
+export function daysSince(iso, now = new Date()) {
+  if (!ISO_DATE_RE.test(iso || '')) return 0;
+  const [y, m, d] = iso.split('-').map(Number);
+  const from = new Date(y, m - 1, d);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // round: absorbe los días de 23 o 25 horas por horario de verano.
+  return Math.max(0, Math.round((today - from) / DAY_MS));
+}
+
+/**
+ * Saldo estimado a hoy: el saldo capturado más el interés del CAT por los días
+ * transcurridos desde la fecha de ese saldo, con la tasa efectiva
+ * (1 + CAT)^(días/365). Es solo informativo: no cambia el saldo guardado.
+ */
+export function estimateBalanceToday(debt, now = new Date()) {
+  const saved = Math.max(0, Number(debt?.currentBalance) || 0);
+  const cat = Math.max(0, Number(debt?.annualRate) || 0);
+  const days = daysSince(debt?.balanceDate, now);
+  if (debt?.paid || saved <= 0) return { saved: 0, balance: 0, interest: 0, days };
+  if (cat <= 0 || days <= 0) return { saved, balance: saved, interest: 0, days };
+  const balance = Math.round(saved * Math.pow(1 + cat / 100, days / 365) * 100) / 100;
+  return { saved, balance, interest: Math.round((balance - saved) * 100) / 100, days };
+}
+
 export const MAX_MONTHS = 120;
 
 const MONTH_RE = /^\d{4}-\d{2}$/;

@@ -71,6 +71,13 @@ async function migrate(p) {
   await p.query(`ALTER TABLE expenses ADD COLUMN IF NOT EXISTS icon TEXT DEFAULT ''`);
   await p.query(`ALTER TABLE debts ADD COLUMN IF NOT EXISTS icon_url TEXT DEFAULT ''`);
   await p.query(`ALTER TABLE debts ADD COLUMN IF NOT EXISTS annual_rate REAL DEFAULT 0`);
+  // Fecha a la que corresponde el saldo actual (AAAA-MM-DD). Las deudas que ya
+  // existían toman la fecha de esta migración.
+  await p.query(`ALTER TABLE debts ADD COLUMN IF NOT EXISTS balance_date TEXT`);
+  await p.query(
+    `UPDATE debts SET balance_date = to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD')
+     WHERE balance_date IS NULL OR balance_date = ''`
+  );
 
   console.log('PostgreSQL migration OK');
 }

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { query, one, run, newId } from '../db.js';
 import { authMiddleware } from '../auth.js';
-import { toAmount, toRate, cleanText } from '../validate.js';
+import { toAmount, toRate, cleanText, toPastIsoDate, todayIsoUtc } from '../validate.js';
 
 const router = Router();
 router.use(authMiddleware);
@@ -15,6 +15,7 @@ const toDebt = (r) => ({
   currentBalance: Number(r.current_balance) || 0,
   minPayment: Number(r.min_payment) || 0,
   annualRate: Number(r.annual_rate) || 0,
+  balanceDate: r.balance_date || '',
   color: r.color || '#6b7280',
   paid: !!r.paid,
   createdAt: r.created_at,
@@ -44,19 +45,20 @@ router.get('/', async (req, res) => {
 
 router.post('/', async (req, res) => {
   try {
-    const { name, emoji, iconUrl, initialBalance, currentBalance, minPayment, annualRate, color } = req.body || {};
+    const { name, emoji, iconUrl, initialBalance, currentBalance, minPayment, annualRate, balanceDate, color } = req.body || {};
     const cleanName = cleanText(name, 60);
     if (!cleanName) return res.status(400).json({ error: 'El nombre es requerido' });
     const initial = toAmount(initialBalance);
     const current = currentBalance === undefined || currentBalance === '' ? initial : toAmount(currentBalance);
     const id = newId();
     await run(
-      `INSERT INTO debts (id, user_id, name, emoji, icon_url, initial_balance, current_balance, min_payment, annual_rate, color, paid)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      `INSERT INTO debts (id, user_id, name, emoji, icon_url, initial_balance, current_balance, min_payment, annual_rate, color, paid, balance_date)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
       [
         id, req.user.userId, cleanName, cleanText(emoji, 16) || '💳', cleanIcon(iconUrl),
         initial, current, toAmount(minPayment), toRate(annualRate), cleanText(color, 16) || '#6b7280',
         current === 0 && initial > 0 ? 1 : 0,
+        toPastIsoDate(balanceDate) || todayIsoUtc(),
       ]
     );
     const row = await one('SELECT * FROM debts WHERE id = $1', [id]);
@@ -74,8 +76,8 @@ router.put('/:id', async (req, res) => {
     const b = req.body || {};
     await run(
       `UPDATE debts SET name=$1, emoji=$2, icon_url=$3, initial_balance=$4, current_balance=$5,
-         min_payment=$6, color=$7, paid=$8, annual_rate=$9
-       WHERE id=$10 AND user_id=$11`,
+         min_payment=$6, color=$7, paid=$8, annual_rate=$9, balance_date=$10
+       WHERE id=$11 AND user_id=$12`,
       [
         cleanText(b.name, 60) || existing.name,
         b.emoji !== undefined ? cleanText(b.emoji, 16) || '💳' : existing.emoji,
@@ -86,6 +88,9 @@ router.put('/:id', async (req, res) => {
         cleanText(b.color, 16) || existing.color,
         b.paid !== undefined ? (b.paid ? 1 : 0) : existing.paid,
         b.annualRate !== undefined ? toRate(b.annualRate) : existing.annual_rate,
+        // Solo cambia si se envía una fecha válida; el cliente la manda al
+        // capturar un saldo nuevo (los abonos desde gastos la conservan).
+        toPastIsoDate(b.balanceDate) || existing.balance_date || todayIsoUtc(),
         req.params.id,
         req.user.userId,
       ]

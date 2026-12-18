@@ -82,7 +82,19 @@ test('CRUD de deudas con todos los campos', { skip }, async () => {
   assert.equal(created.status, 201);
   assert.equal(created.data.currentBalance, 4200);
   assert.equal(created.data.annualRate, 85.5);
+  assert.match(created.data.balanceDate, /^\d{4}-\d{2}-\d{2}$/); // hoy, si no se envía
   const { id } = created.data;
+
+  // Fecha del saldo: se guarda si es válida y no futura; si no, se conserva.
+  const dated = await call('PUT', '/api/debts/' + id, { token, body: { currentBalance: 4100, balanceDate: '2026-11-05' } });
+  assert.equal(dated.data.balanceDate, '2026-11-05');
+  assert.equal(dated.data.currentBalance, 4100);
+  const paidOnly = await call('PUT', '/api/debts/' + id, { token, body: { currentBalance: 3900 } });
+  assert.equal(paidOnly.data.balanceDate, '2026-11-05');
+  for (const bad of ['2999-01-01', '2026-02-30', '05/11/2026', 'x']) {
+    const r = await call('PUT', '/api/debts/' + id, { token, body: { balanceDate: bad } });
+    assert.equal(r.data.balanceDate, '2026-11-05', bad);
+  }
 
   const updated = await call('PUT', '/api/debts/' + id, { token, body: { initialBalance: 6000, currentBalance: 0, paid: true } });
   assert.equal(updated.data.initialBalance, 6000);

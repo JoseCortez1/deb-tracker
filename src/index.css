@@ -2154,3 +2154,62 @@ canvas {
   color: var(--accent);
   line-height: 1.6;
 }
+
+/* ─── Valores calculados por la app (no editables) ─── */
+.computed-value-tag {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px dashed rgba(74, 140, 247, 0.5);
+  color: var(--blue);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.computed-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px dashed rgba(74, 140, 247, 0.35);
+  background: rgba(74, 140, 247, 0.06);
+}
+
+.computed-value strong {
+  font-family: var(--mono);
+  font-size: 16px;
+  color: var(--text);
+}
+
+.computed-value small {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.debt-estimate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 10px;
+  font-size: 11px;
+  font-family: var(--mono);
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.debt-estimate strong {
+  color: var(--blue);
+}
+
+.header-estimate {
+  margin-top: 2px;
+  color: var(--blue);
+}
