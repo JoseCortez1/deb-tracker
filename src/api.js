@@ -1,4 +1,5 @@
 const TOKEN_KEY = 'deb_tracker_jwt';
+export const AUTH_EXPIRED_EVENT = 'deb-tracker:auth-expired';
 
 function getToken() {
   try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
@@ -32,12 +33,16 @@ async function request(method, endpoint, body) {
     throw new Error('Error de conexión');
   }
 
-  if (res.status === 401) {
+  const data = await res.json().catch(() => ({}));
+
+  // Un 401 en una ruta protegida significa que la sesión ya no es válida:
+  // se borra el token y se avisa a AuthContext para volver al login.
+  if (res.status === 401 && !endpoint.startsWith('/api/auth/login') && !endpoint.startsWith('/api/auth/signup')) {
     clearToken();
-    throw new Error('Sesión expirada');
+    window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+    throw new Error('Tu sesión expiró. Inicia sesión de nuevo.');
   }
 
-  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || 'Error del servidor');
   }

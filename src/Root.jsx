@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from './auth/AuthContext.jsx';
 import { NavigationProvider } from './navigation/NavigationContext.jsx';
 
 function RootInner() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading } = useAuth();
 
   if (loading) {
     return (
@@ -20,7 +20,7 @@ function RootInner() {
 
   return (
     <NavigationProvider>
-      <App onLogout={logout} />
+      <App />
     </NavigationProvider>
   );
 }

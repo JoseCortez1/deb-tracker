@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { Modal } from './Modal.jsx';
 
 function isPngOrSvg(file) {
   const type = (file.type || '').toLowerCase();
@@ -24,6 +25,7 @@ export function DebtIdentityModal({
   onClose,
   onSaveAdd,
   onSaveEdit,
+  onDelete,
 }) {
   const titleId = useId();
   const [name, setName] = useState('');
@@ -44,12 +46,12 @@ export function DebtIdentityModal({
       setCurrentBalance(debt.currentBalance ?? 0);
       setMinPayment(debt.minPayment ?? 0);
     } else if (variant === 'add') {
-      setName('Nueva deuda');
+      setName('');
       setEmoji('💳');
       setIconUrl('');
-      setInitialBalance(0);
-      setCurrentBalance(0);
-      setMinPayment(0);
+      setInitialBalance('');
+      setCurrentBalance('');
+      setMinPayment('');
     }
     setFileKey((k) => k + 1);
   }, [open, variant, debt?.id]);
@@ -86,13 +88,23 @@ export function DebtIdentityModal({
       alert('Escribe un nombre para la deuda.');
       return;
     }
+    const initialNum = Number(initialBalance) || 0;
+    const currentNum = currentBalance === '' ? initialNum : Number(currentBalance) || 0;
+    if (initialNum <= 0) {
+      alert('Escribe el saldo inicial de la deuda.');
+      return;
+    }
+    if (currentNum > initialNum) {
+      alert('El saldo actual no puede ser mayor que el saldo inicial.');
+      return;
+    }
     if (variant === 'add') {
       onSaveAdd({
         name: trimmed,
         emoji: emoji.trim() || '💳',
         iconUrl: iconUrl.trim(),
-        initialBalance: Number(initialBalance) || 0,
-        currentBalance: Number(currentBalance) || 0,
+        initialBalance: initialNum,
+        currentBalance: currentNum,
         minPayment: Number(minPayment) || 0,
       });
     } else if (variant === 'edit' && debt) {
@@ -100,8 +112,8 @@ export function DebtIdentityModal({
         name: trimmed,
         emoji: emoji.trim() || '💳',
         iconUrl: iconUrl.trim(),
-        initialBalance: Number(initialBalance) || 0,
-        currentBalance: Number(currentBalance) || 0,
+        initialBalance: initialNum,
+        currentBalance: currentNum,
         minPayment: Number(minPayment) || 0,
       });
     }
@@ -109,121 +121,118 @@ export function DebtIdentityModal({
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div
-        className="modal-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-      >
-        <h2 id={titleId} className="modal-title">
-          {variant === 'add' ? 'Nueva deuda' : 'Editar nombre e icono'}
-        </h2>
+    <Modal open onClose={onClose} labelledBy={titleId}>
+      <h2 id={titleId} className="modal-title">
+        {variant === 'add' ? 'Nueva deuda' : 'Editar deuda'}
+      </h2>
 
-        <form onSubmit={handleSubmit} className="modal-form">
-          <div className="input-group">
-            <label htmlFor={`${titleId}-name`}>Nombre</label>
-            <input
-              id={`${titleId}-name`}
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoComplete="off"
-            />
-          </div>
+      <form onSubmit={handleSubmit} className="modal-form">
+        <div className="input-group">
+          <label htmlFor={`${titleId}-name`}>Nombre</label>
+          <input
+            id={`${titleId}-name`}
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="off"
+            placeholder="Ej. Tarjeta de crédito"
+            maxLength={60}
+          />
+        </div>
 
-          <div className="input-group">
-            <label htmlFor={`${titleId}-emoji`}>Emoji (si no usas imagen)</label>
-            <input
-              id={`${titleId}-emoji`}
-              type="text"
-              value={emoji}
-              onChange={(e) => setEmoji(e.target.value)}
-              maxLength={8}
-              placeholder="💳"
-            />
-          </div>
+        <div className="input-group">
+          <label htmlFor={`${titleId}-emoji`}>Emoji (si no usas imagen)</label>
+          <input
+            id={`${titleId}-emoji`}
+            type="text"
+            value={emoji}
+            onChange={(e) => setEmoji(e.target.value)}
+            maxLength={8}
+            placeholder="💳"
+          />
+        </div>
 
-          <div className="input-group">
-            <span className="modal-label-block">Icono PNG o SVG</span>
-            <input
-              key={fileKey}
-              type="file"
-              accept="image/png,image/svg+xml,.png,.svg"
-              className="modal-file-input"
-              onChange={handleFile}
-            />
-            <p className="modal-hint">
-              Opcional. Si subes imagen, se muestra en lugar del emoji (máx. ~800 KB).
-            </p>
-            {iconUrl ? (
-              <div className="modal-icon-preview-row">
-                <img src={iconUrl} alt="" className="modal-icon-preview" />
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  onClick={() => {
-                    setIconUrl('');
-                    setFileKey((k) => k + 1);
-                  }}
-                >
-                  Quitar imagen
-                </button>
-              </div>
-            ) : null}
-          </div>
-
-          {variant === 'add' ? (
-            <>
-              <div className="modal-grid-3">
-                <div className="input-group">
-                  <label htmlFor={`${titleId}-ini`}>Saldo inicial</label>
-                  <input
-                    id={`${titleId}-ini`}
-                    type="number"
-                    min="0"
-                    value={initialBalance}
-                    onChange={(e) => setInitialBalance(e.target.value)}
-                  />
-                </div>
-                <div className="input-group">
-                  <label htmlFor={`${titleId}-cur`}>Saldo actual</label>
-                  <input
-                    id={`${titleId}-cur`}
-                    type="number"
-                    min="0"
-                    value={currentBalance}
-                    onChange={(e) => setCurrentBalance(e.target.value)}
-                  />
-                </div>
-                <div className="input-group">
-                  <label htmlFor={`${titleId}-min`}>Pago mínimo</label>
-                  <input
-                    id={`${titleId}-min`}
-                    type="number"
-                    min="0"
-                    value={minPayment}
-                    onChange={(e) => setMinPayment(e.target.value)}
-                  />
-                </div>
-              </div>
-            </>
+        <div className="input-group">
+          <span className="modal-label-block">Icono PNG o SVG</span>
+          <input
+            key={fileKey}
+            type="file"
+            accept="image/png,image/svg+xml,.png,.svg"
+            className="modal-file-input"
+            onChange={handleFile}
+          />
+          <p className="modal-hint">
+            Opcional. Si subes imagen, se muestra en lugar del emoji (máx. ~800 KB).
+          </p>
+          {iconUrl ? (
+            <div className="modal-icon-preview-row">
+              <img src={iconUrl} alt="" className="modal-icon-preview" />
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => {
+                  setIconUrl('');
+                  setFileKey((k) => k + 1);
+                }}
+              >
+                Quitar imagen
+              </button>
+            </div>
           ) : null}
+        </div>
 
-          <div className="modal-actions">
-            <button type="button" className="btn-ghost" onClick={onClose}>
-              Cancelar
-            </button>
-            <button type="submit" className="btn modal-btn-primary">
-              Guardar
-            </button>
+        <div className="modal-grid-3">
+          <div className="input-group">
+            <label htmlFor={`${titleId}-ini`}>Saldo inicial</label>
+            <input
+              id={`${titleId}-ini`}
+              type="number"
+              min="0"
+              value={initialBalance}
+              onChange={(e) => setInitialBalance(e.target.value)}
+            />
           </div>
-        </form>
-      </div>
-    </div>
+          <div className="input-group">
+            <label htmlFor={`${titleId}-cur`}>Saldo actual</label>
+            <input
+              id={`${titleId}-cur`}
+              type="number"
+              min="0"
+              value={currentBalance}
+              placeholder="= inicial"
+              onChange={(e) => setCurrentBalance(e.target.value)}
+            />
+          </div>
+          <div className="input-group">
+            <label htmlFor={`${titleId}-min`}>Pago mínimo</label>
+            <input
+              id={`${titleId}-min`}
+              type="number"
+              min="0"
+              value={minPayment}
+              onChange={(e) => setMinPayment(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="modal-actions">
+          {variant === 'edit' && onDelete ? (
+            <button
+              type="button"
+              className="btn-ghost btn-danger modal-action-left"
+              onClick={() => onDelete(debt.id)}
+            >
+              Eliminar deuda
+            </button>
+          ) : null}
+          <button type="button" className="btn-ghost" onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn modal-btn-primary">
+            Guardar
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }

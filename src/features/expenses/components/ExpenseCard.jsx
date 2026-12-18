@@ -3,14 +3,15 @@ import { getCategoryIcon, getCategoryLabel, formatExpenseDateShort, formatExpens
 /**
  * @param {{
  *   expense: import('../types/expense.types.js').Expense,
+ *   customCategories?: Array<import('../types/expense.types.js').CustomCategory>,
  *   onEdit: () => void,
  *   onDelete: () => void,
  * }} props
  */
-export function ExpenseCard({ expense, onEdit, onDelete }) {
+export function ExpenseCard({ expense, customCategories = [], onEdit, onDelete }) {
   const desc = (expense.description || '').trim();
-  const title = desc || getCategoryLabel(expense.category) || expense.category;
-  const icon = getCategoryIcon(expense.category) || '📌';
+  const title = desc || getCategoryLabel(expense.category, customCategories);
+  const icon = getCategoryIcon(expense.category, customCategories);
 
   return (
     <div className="expense-card">
@@ -25,7 +26,10 @@ export function ExpenseCard({ expense, onEdit, onDelete }) {
               <span className="expense-badge">Recurrente</span>
             ) : null}
           </div>
-          <div className="expense-card-meta">{formatExpenseDateShort(expense.date)}</div>
+          <div className="expense-card-meta">
+            {formatExpenseDateShort(expense.date)}
+            {desc ? ` · ${getCategoryLabel(expense.category, customCategories)}` : ''}
+          </div>
         </div>
         <div className="expense-card-amount">{formatExpenseMoney(expense.amount)}</div>
       </div>

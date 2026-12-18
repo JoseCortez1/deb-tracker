@@ -1,5 +1,4 @@
-import { ALL_EXPENSE_CATEGORIES, BUILT_IN_CATEGORIES, CUSTOM_CATEGORIES_STORAGE_KEY, ExpenseCategory } from '../types/expense.types.js';
-import { load, save } from '../../../utils/storage.js';
+import { BUILT_IN_CATEGORIES, ExpenseCategory } from '../types/expense.types.js';
 
 /** @type {Record<string, string>} */
 const BUILT_IN_LABELS = {
@@ -11,6 +10,7 @@ const BUILT_IN_LABELS = {
   [ExpenseCategory.SHOPPING]: 'Compras',
   [ExpenseCategory.EDUCATION]: 'Educación',
   [ExpenseCategory.SAVINGS]: 'Ahorro',
+  [ExpenseCategory.DEBT]: 'Pago de deudas',
   [ExpenseCategory.OTHER]: 'Otros',
 };
 
@@ -24,6 +24,7 @@ const BUILT_IN_ICONS = {
   [ExpenseCategory.SHOPPING]: '🛍️',
   [ExpenseCategory.EDUCATION]: '📚',
   [ExpenseCategory.SAVINGS]: '💰',
+  [ExpenseCategory.DEBT]: '💳',
   [ExpenseCategory.OTHER]: '📌',
 };
 
@@ -85,48 +86,31 @@ export function isDateInMonth(isoDate, monthKey) {
   return typeof isoDate === 'string' && isoDate.startsWith(monthKey);
 }
 
+/** Rango inclusivo; cualquiera de los dos extremos puede venir vacío. */
 export function isDateInRange(isoDate, dateFrom, dateTo) {
-  return typeof isoDate === 'string' && isoDate >= dateFrom && isoDate <= dateTo;
+  if (typeof isoDate !== 'string') return false;
+  if (dateFrom && isoDate < dateFrom) return false;
+  if (dateTo && isoDate > dateTo) return false;
+  return true;
 }
 
-// ─── CATEGORÍAS CUSTOM ───
+// ─── CATEGORÍAS ───
+// Las categorías personalizadas vienen del servidor (/api/categories) y se pasan
+// explícitamente a estas funciones.
 
-export function loadCustomCategories() {
-  return load(CUSTOM_CATEGORIES_STORAGE_KEY, []);
-}
-
-export function saveCustomCategories(cats) {
-  save(CUSTOM_CATEGORIES_STORAGE_KEY, cats);
-}
-
-export function addCustomCategory(name, icon = '📌', color = '#6b7280') {
-  const cats = loadCustomCategories();
-  const cat = { id: `custom-${Date.now()}`, name: name.trim(), icon, color, createdAt: Date.now() };
-  cats.push(cat);
-  saveCustomCategories(cats);
-  return cat;
-}
-
-export function removeCustomCategory(id) {
-  const cats = loadCustomCategories().filter((c) => c.id !== id);
-  saveCustomCategories(cats);
-}
-
-export function getAllCategories() {
-  const customs = loadCustomCategories();
+/** @param {Array<{id:string}>} [customs] */
+export function getAllCategories(customs = []) {
   return [...BUILT_IN_CATEGORIES, ...customs.map((c) => c.id)];
 }
 
-export function getCategoryLabel(catId) {
+export function getCategoryLabel(catId, customs = []) {
   if (BUILT_IN_LABELS[catId]) return BUILT_IN_LABELS[catId];
-  const customs = loadCustomCategories();
   const found = customs.find((c) => c.id === catId);
-  return found ? found.name : catId;
+  return found ? found.name : 'Categoría eliminada';
 }
 
-export function getCategoryIcon(catId) {
+export function getCategoryIcon(catId, customs = []) {
   if (BUILT_IN_ICONS[catId]) return BUILT_IN_ICONS[catId];
-  const customs = loadCustomCategories();
   const found = customs.find((c) => c.id === catId);
   return found ? found.icon : '📌';
 }
@@ -137,7 +121,7 @@ export function isBuiltInCategory(catId) {
 
 // ─── SUMMARY ───
 
-export function computeExpensesSummary(expenses) {
+export function computeExpensesSummary(expenses, customs = []) {
   const total = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
   const recurringTotal = expenses.filter((e) => e.isRecurring).reduce((s, e) => s + (Number(e.amount) || 0), 0);
   const byCat = new Map();
@@ -153,7 +137,7 @@ export function computeExpensesSummary(expenses) {
   return {
     total,
     recurringTotal,
-    topCategory: topKey && topSum > 0 ? { key: topKey, label: getCategoryLabel(topKey) } : null,
+    topCategory: topKey && topSum > 0 ? { key: topKey, label: getCategoryLabel(topKey, customs), total: topSum } : null,
     count: expenses.length,
   };
 }

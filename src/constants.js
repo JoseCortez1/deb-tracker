@@ -1,118 +1,24 @@
-export const DEBT_COLORS = {
-  'Mercado Pago': '#f0c040',
-  Coppel: '#4a8cf7',
-  'Muebles América': '#a78bfa',
-  Nu: '#e05a6b',
-  Banamex: '#4fd1a5',
-};
-
-export const TIMELINE = [
-  {
-    month: 'Abril 2026',
-    date: 'Abr 2026',
-    goal: 'Activar el plan · Liquidar Mercado Pago',
-    badge: '✅ Mercado Pago → $0',
-  },
-  {
-    month: 'Mayo 2026',
-    date: 'May 2026',
-    goal: 'Liquidar Coppel · Atacar Muebles América',
-    badge: '✅ Coppel → $0',
-  },
-  {
-    month: 'Junio 2026',
-    date: 'Jun 2026',
-    goal: 'Liquidar Muebles América · Atacar Nu',
-    badge: '✅ Muebles América → $0',
-  },
-  {
-    month: 'Julio 2026',
-    date: 'Jul 2026',
-    goal: 'Moto terminada · Máxima potencia sobre Nu',
-    badge: '💥 Ataque masivo a Nu',
-  },
-  {
-    month: 'Agosto 2026',
-    date: 'Ago 2026',
-    goal: 'Liquidar Nu · Golpe masivo a Banamex',
-    badge: '✅ Nu → $0',
-  },
-  {
-    month: 'Septiembre 2026',
-    date: 'Sep 2026',
-    goal: '🏆 TODAS LAS DEUDAS LIQUIDADAS',
-    badge: '🎉 LIBRE',
-  },
-];
-
-export const DEFAULT_DEBTS = [
-  {
-    id: 1,
-    name: 'Mercado Pago',
-    emoji: '🛒',
-    initialBalance: 2500,
-    currentBalance: 2500,
-    minPayment: 340,
-    color: DEBT_COLORS['Mercado Pago'],
-    paid: false,
-  },
-  {
-    id: 2,
-    name: 'Coppel',
-    emoji: '🏬',
-    initialBalance: 5200,
-    currentBalance: 5200,
-    minPayment: 1300,
-    color: DEBT_COLORS.Coppel,
-    paid: false,
-  },
-  {
-    id: 3,
-    name: 'Muebles América',
-    emoji: '🛋️',
-    initialBalance: 4800,
-    currentBalance: 4800,
-    minPayment: 1000,
-    color: DEBT_COLORS['Muebles América'],
-    paid: false,
-  },
-  {
-    id: 4,
-    name: 'Nu',
-    emoji: '💜',
-    initialBalance: 18000,
-    currentBalance: 18000,
-    minPayment: 1200,
-    color: DEBT_COLORS.Nu,
-    paid: false,
-  },
-  {
-    id: 5,
-    name: 'Banamex',
-    emoji: '🏦',
-    initialBalance: 13500,
-    currentBalance: 13500,
-    minPayment: 1300,
-    color: DEBT_COLORS.Banamex,
-    paid: false,
-  },
-];
-
-/** Colores para deudas agregadas manualmente (se ciclan por id). */
+/** Colores para deudas nuevas (se ciclan). */
 export const EXTRA_DEBT_COLORS = [
+  '#f0c040',
+  '#4a8cf7',
+  '#a78bfa',
+  '#e05a6b',
+  '#4fd1a5',
   '#f472b6',
   '#22d3ee',
   '#fb923c',
-  '#c084fc',
-  '#2dd4bf',
-  '#facc15',
-  '#60a5fa',
-  '#f87171',
 ];
 
-export const DEFAULT_INCOME = 0;
-export const DEFAULT_EXPENSES = 0;
-
+/** Conceptos iniciales del presupuesto mensual. */
+export const DEFAULT_BUDGET_ITEMS = [
+  { name: 'Renta', emoji: '🏠', amount: 0 },
+  { name: 'Despensa', emoji: '🛒', amount: 0 },
+  { name: 'Transporte', emoji: '🚗', amount: 0 },
+  { name: 'Servicios', emoji: '💡', amount: 0 },
+  { name: 'Suscripciones', emoji: '📺', amount: 0 },
+  { name: 'Gasolina', emoji: '⛽', amount: 0 },
+];
 
 /** [id, emoji, etiqueta accesible] — en móvil solo se muestra el emoji */
 export const TABS = [
@@ -120,6 +26,6 @@ export const TABS = [
   ['debts', '💳', 'Deudas'],
   ['charts', '📈', 'Gráficas'],
   ['timeline', '🗺️', 'Ruta'],
-  ['settings', '⚙️', 'Config'],
   ['expenses', '💸', 'Gastos'],
+  ['settings', '⚙️', 'Config'],
 ];

@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { api } from '../api.js';
+import { api, AUTH_EXPIRED_EVENT } from '../api.js';
 
 const AuthContext = createContext(null);
 
@@ -21,6 +21,12 @@ export function AuthProvider({ children }) {
       if (!cancelled) setLoading(false);
     })();
     return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    const onExpired = () => setUser(null);
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
   }, []);
 
   const login = useCallback(async (email, password) => {

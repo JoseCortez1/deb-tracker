@@ -1,4 +1,4 @@
-/** @typedef {"food"|"transport"|"housing"|"health"|"entertainment"|"shopping"|"education"|"savings"|"other"|string} ExpenseCategory */
+/** @typedef {"food"|"transport"|"housing"|"health"|"entertainment"|"shopping"|"education"|"savings"|"debt"|"other"|string} ExpenseCategory */
 
 /**
  * @typedef {Object} Expense
@@ -18,7 +18,7 @@
  * @property {string} name
  * @property {string} icon
  * @property {string} color
- * @property {number} createdAt
+ * @property {string} createdAt
  */
 
 export const ExpenseCategory = {
@@ -30,9 +30,8 @@ export const ExpenseCategory = {
   SHOPPING: "shopping",
   EDUCATION: "education",
   SAVINGS: "savings",
+  DEBT: "debt",
   OTHER: "other",
 };
 
 export const BUILT_IN_CATEGORIES = Object.values(ExpenseCategory);
-export const ALL_EXPENSE_CATEGORIES = BUILT_IN_CATEGORIES;
-export const CUSTOM_CATEGORIES_STORAGE_KEY = "debttracker_custom_categories";

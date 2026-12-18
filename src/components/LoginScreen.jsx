@@ -32,10 +32,12 @@ export function LoginScreen() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-brand">
-          <span>Debt</span> Tracker
+          Plan de <span>Liquidación</span>
         </div>
         <p className="login-sub">
-          {mode === 'login' ? 'Inicia sesión para continuar' : 'Crea tu cuenta'}
+          {mode === 'login'
+            ? 'Inicia sesión para ver tu plan de deudas'
+            : 'Crea tu cuenta: tus datos se guardan en el servidor y solo tú los ves'}
         </p>
 
         <form onSubmit={handleSubmit} className="login-form">
@@ -46,43 +48,48 @@ export function LoginScreen() {
           )}
 
           <div className="input-group">
-            <label htmlFor={'$'+'{titleId}-email'}>Email</label>
+            <label htmlFor={`${titleId}-email`}>Email</label>
             <input
-              id={'$'+'{titleId}-email'}
+              id={`${titleId}-email`}
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="tu@email.com"
+              autoComplete="email"
               disabled={busy}
             />
           </div>
 
           {mode === 'signup' && (
             <div className="input-group">
-              <label htmlFor={'$'+'{titleId}-user'}>Usuario</label>
+              <label htmlFor={`${titleId}-user`}>Usuario</label>
               <input
-                id={'$'+'{titleId}-user'}
+                id={`${titleId}-user`}
                 type="text"
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Nombre de usuario"
+                autoComplete="username"
+                minLength={3}
+                maxLength={32}
                 disabled={busy}
               />
             </div>
           )}
 
           <div className="input-group">
-            <label htmlFor={'$'+'{titleId}-pass'}>Contraseña</label>
+            <label htmlFor={`${titleId}-pass`}>Contraseña</label>
             <input
-              id={'$'+'{titleId}-pass'}
+              id={`${titleId}-pass`}
               type="password"
               required
-              minLength={6}
+              minLength={mode === 'signup' ? 8 : undefined}
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Mínimo 6 caracteres"
+              placeholder={mode === 'signup' ? 'Mínimo 8 caracteres' : 'Tu contraseña'}
               disabled={busy}
             />
           </div>
