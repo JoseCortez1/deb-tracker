@@ -6,7 +6,7 @@ import { ExpensesPage } from './features/expenses/components/ExpensesPage.jsx';
 import { TABS } from './constants.js';
 import { usePlanData } from './hooks/usePlanData.js';
 import { useNavigation } from './navigation/NavigationContext.jsx';
-import { calculatePayoffPlan, formatMonthKey } from './utils/payoff.js';
+import { calculatePayoffPlan, formatMonthKey, monthlyInterest } from './utils/payoff.js';
 import { fmt, pct } from './utils/format.js';
 import { DashboardView } from './views/DashboardView.jsx';
 import { DebtsView } from './views/DebtsView.jsx';
@@ -26,7 +26,7 @@ export default function App() {
   const {
     status, loadError, reload, saveError, clearSaveError, reportSaveError,
     debts, addDebt, patchDebt, deleteDebt, payDebt, resetPlan,
-    income, budgetItems, setBudgetItems, startMonth, completedMonths,
+    income, budgetItems, setBudgetItems, startMonth, completedMonths, strategy, setStrategy,
   } = plan;
 
   // ─── Derivados ───
@@ -38,12 +38,18 @@ export default function App() {
   const progress = pct(totalPaid, totalInitial);
   const minPayments = activeDebts.reduce((s, d) => s + Number(d.minPayment || 0), 0);
   const available = income - livingExpenses - minPayments;
+  const monthlyInterestTotal = activeDebts.reduce((s, d) => s + monthlyInterest(d.currentBalance, d.annualRate), 0);
   const payoff = useMemo(
-    () => calculatePayoffPlan(debts, income, livingExpenses, startMonth),
-    [debts, income, livingExpenses, startMonth]
+    () => calculatePayoffPlan(debts, income, livingExpenses, startMonth, { strategy }),
+    [debts, income, livingExpenses, startMonth, strategy]
+  );
+  // La otra estrategia, para comparar cuánto interés y tiempo ahorraría.
+  const payoffAlt = useMemo(
+    () => calculatePayoffPlan(debts, income, livingExpenses, startMonth, { strategy: strategy === 'avalanche' ? 'snowball' : 'avalanche' }),
+    [debts, income, livingExpenses, startMonth, strategy]
   );
 
-  const totals = { totalInitial, totalCurrent, totalPaid, progress, minPayments, available, livingExpenses };
+  const totals = { totalInitial, totalCurrent, totalPaid, progress, minPayments, available, livingExpenses, monthlyInterestTotal };
 
   // ─── Navegación ───
   useEffect(() => {
@@ -187,8 +193,8 @@ export default function App() {
           )}
           {tab === 'charts' && <ChartsView debts={debts} income={income} totals={totals} />}
           {tab === 'timeline' && (
-            <TimelineView payoff={payoff} startMonth={startMonth} completedMonths={completedMonths}
-              setCompletedMonths={plan.setCompletedMonths} onGoTo={selectTab} />
+            <TimelineView payoff={payoff} payoffAlt={payoffAlt} startMonth={startMonth} completedMonths={completedMonths}
+              setCompletedMonths={plan.setCompletedMonths} strategy={strategy} setStrategy={setStrategy} onGoTo={selectTab} />
           )}
           {tab === 'settings' && (
             <SettingsView plan={plan} totals={totals} onEditBudgetItem={setEditBudgetIndex}

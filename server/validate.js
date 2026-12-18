@@ -14,3 +14,10 @@ export function cleanText(v, max = 200) {
 export function isIsoDate(v) {
   return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 }
+
+/** CAT anual en %, entre 0 y 999.99. */
+export function toRate(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.min(999.99, Math.round(n * 100) / 100);
+}

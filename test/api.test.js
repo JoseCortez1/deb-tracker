@@ -77,10 +77,11 @@ test('rutas protegidas sin token o con token falso', { skip }, async () => {
 test('CRUD de deudas con todos los campos', { skip }, async () => {
   const { token } = await signup();
   const created = await call('POST', '/api/debts', {
-    token, body: { name: 'Tarjeta', emoji: '💳', initialBalance: 5000, currentBalance: 4200, minPayment: 500, color: '#f0c040' },
+    token, body: { name: 'Tarjeta', emoji: '💳', initialBalance: 5000, currentBalance: 4200, minPayment: 500, annualRate: 85.5, color: '#f0c040' },
   });
   assert.equal(created.status, 201);
   assert.equal(created.data.currentBalance, 4200);
+  assert.equal(created.data.annualRate, 85.5);
   const { id } = created.data;
 
   const updated = await call('PUT', '/api/debts/' + id, { token, body: { initialBalance: 6000, currentBalance: 0, paid: true } });
@@ -88,6 +89,9 @@ test('CRUD de deudas con todos los campos', { skip }, async () => {
   assert.equal(updated.data.currentBalance, 0);
   assert.equal(updated.data.paid, true);
   assert.equal(updated.data.minPayment, 500);
+  assert.equal(updated.data.annualRate, 85.5);
+  const rate = await call('PUT', '/api/debts/' + id, { token, body: { annualRate: 5000 } });
+  assert.equal(rate.data.annualRate, 999.99);
 
   // Otro usuario no puede tocarla
   const other = await signup();

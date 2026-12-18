@@ -1,6 +1,6 @@
 import { DebtAvatar } from '../components/DebtAvatar.jsx';
 import { DonutChart } from '../components/DonutChart.jsx';
-import { formatMonthKey } from '../utils/payoff.js';
+import { formatMonthKey, STRATEGIES } from '../utils/payoff.js';
 import { fmt, pct } from '../utils/format.js';
 
 function PlanCard({ payoff, income, onGoTo }) {
@@ -8,25 +8,35 @@ function PlanCard({ payoff, income, onGoTo }) {
   let freedom;
   if (payoff.freeMonth) freedom = formatMonthKey(payoff.freeMonth);
   else if (!income) freedom = 'Falta tu ingreso';
-  else if (payoff.stalled) freedom = 'El presupuesto no alcanza';
+  else if (payoff.stalled) freedom = payoff.stallReason === 'interest' ? 'Los intereses ganan' : 'El presupuesto no alcanza';
   else if (payoff.timeline.length) freedom = `Más de ${payoff.months} meses`;
   else freedom = '—';
 
   return (
     <div className="card plan-card">
-      <div className="card-title"><span className="dot" style={{ background: '#4fd1a5' }} /> Tu plan (bola de nieve)</div>
+      <div className="card-title"><span className="dot" style={{ background: '#4fd1a5' }} /> Tu plan ({STRATEGIES[payoff.strategy].label.toLowerCase()})</div>
       <div className="plan-grid">
         <div className="plan-item">
           <div className="plan-label">Próximo objetivo</div>
           <div className="plan-value">
             {target ? (<><DebtAvatar debt={target} size={18} /> {target.name}</>) : '—'}
           </div>
-          <div className="plan-sub">{target ? `${fmt(target.balance)} restantes · menor saldo` : 'Sin deudas activas'}</div>
+          <div className="plan-sub">
+            {!target
+              ? 'Sin deudas activas'
+              : payoff.strategy === 'avalanche'
+                ? `${fmt(target.balance)} · CAT ${target.annualRate}% (el más alto)`
+                : `${fmt(target.balance)} restantes · menor saldo`}
+          </div>
         </div>
         <div className="plan-item">
           <div className="plan-label">Libre de deudas</div>
           <div className="plan-value plan-value--accent">{freedom}</div>
-          <div className="plan-sub">{payoff.freeMonth ? `${payoff.months} ${payoff.months === 1 ? 'mes' : 'meses'} desde el inicio del plan` : 'según tu ingreso y gastos'}</div>
+          <div className="plan-sub">
+            {payoff.freeMonth
+              ? `${payoff.months} ${payoff.months === 1 ? 'mes' : 'meses'} · ${fmt(payoff.totalInterest)} de intereses`
+              : 'según tu ingreso, gastos e intereses'}
+          </div>
         </div>
         <div className="plan-item">
           <div className="plan-label">Para deudas cada mes</div>
@@ -38,12 +48,17 @@ function PlanCard({ payoff, income, onGoTo }) {
         <p className="plan-hint">
           {!income
             ? 'Captura tu ingreso mensual para calcular cuándo terminas de pagar.'
-            : 'Tus gastos de vida igualan o superan tu ingreso: ajusta el presupuesto para avanzar.'}{' '}
+            : payoff.stallReason === 'interest'
+              ? 'Lo que puedes pagar al mes no cubre los intereses: la deuda crece. Sube el pago o reduce gastos.'
+              : 'Tus gastos de vida igualan o superan tu ingreso: ajusta el presupuesto para avanzar.'}{' '}
           <button type="button" className="btn-link" onClick={() => onGoTo('settings')}>Ir a Configuración</button>
         </p>
       ) : (
         <p className="plan-hint">
-          Paga los mínimos de todas y manda todo lo que sobre a la deuda más chica. Cuando se liquide, su mínimo se suma al siguiente ataque.{' '}
+          {payoff.strategy === 'avalanche'
+            ? 'Paga los mínimos de todas y manda todo lo que sobre a la deuda con el CAT más alto.'
+            : 'Paga los mínimos de todas y manda todo lo que sobre a la deuda más chica.'}{' '}
+          Cuando se liquide, su mínimo se suma al siguiente ataque.{' '}
           <button type="button" className="btn-link" onClick={() => onGoTo('timeline')}>Ver la ruta mes a mes</button>
         </p>
       )}
@@ -52,7 +67,7 @@ function PlanCard({ payoff, income, onGoTo }) {
 }
 
 export function DashboardView({ debts, income, totals, payoff, onAddDebt, onGoTo }) {
-  const { totalPaid, totalCurrent, minPayments, available } = totals;
+  const { totalPaid, totalCurrent, minPayments, available, monthlyInterestTotal } = totals;
   const activeCount = debts.filter((d) => !d.paid && d.currentBalance > 0).length;
 
   if (!debts.length) {
@@ -87,7 +102,10 @@ export function DashboardView({ debts, income, totals, payoff, onAddDebt, onGoTo
         <div className="stat-card" style={{ '--accent-color': '#a78bfa' }}>
           <div className="stat-label">Mínimos totales</div>
           <div className="stat-value">{fmt(minPayments)}</div>
-          <div className="stat-sub">{activeCount} {activeCount === 1 ? 'deuda activa' : 'deudas activas'}</div>
+          <div className="stat-sub">
+            {activeCount} {activeCount === 1 ? 'deuda activa' : 'deudas activas'}
+            {monthlyInterestTotal > 0 ? ` · intereses ≈ ${fmt(monthlyInterestTotal)}/mes` : ''}
+          </div>
         </div>
       </div>
 

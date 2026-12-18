@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addMonths, calculatePayoffPlan, formatMonthKey } from '../src/utils/payoff.js';
+import { addMonths, calculatePayoffPlan, formatMonthKey, monthlyInterest, monthlyRateFromCat } from '../src/utils/payoff.js';
 
 const debt = (id, currentBalance, minPayment, extra = {}) => ({
   id, name: 'Deuda ' + id, emoji: '💳', color: '#fff', initialBalance: currentBalance, currentBalance, minPayment, paid: false, ...extra,
@@ -68,4 +68,51 @@ test('ignora deudas pagadas o en cero', () => {
   const plan = calculatePayoffPlan([debt('a', 0, 100), debt('b', 500, 50, { paid: true }), debt('c', 300, 50)], 1000, 0, '2027-01');
   assert.equal(plan.timeline[0].debts.length, 1);
   assert.equal(plan.freeMonth, '2027-01');
+});
+
+test('convierte el CAT anual a tasa mensual efectiva', () => {
+  assert.equal(monthlyRateFromCat(0), 0);
+  assert.equal(monthlyRateFromCat(''), 0);
+  // (1 + 1.00)^(1/12) − 1 ≈ 5.946 %
+  assert.ok(Math.abs(monthlyRateFromCat(100) - 0.05946) < 0.00001);
+  // Doce meses de la tasa mensual reconstruyen el CAT
+  assert.ok(Math.abs((1 + monthlyRateFromCat(85)) ** 12 - 1.85) < 1e-9);
+  assert.equal(monthlyInterest(10000, 100), 594.63);
+});
+
+test('los intereses hacen crecer la deuda y alargan la ruta', () => {
+  const sin = calculatePayoffPlan([debt('a', 10000, 500)], 2000, 0, '2027-01');
+  const con = calculatePayoffPlan([debt('a', 10000, 500, { annualRate: 85 })], 2000, 0, '2027-01');
+  assert.equal(sin.totalInterest, 0);
+  assert.equal(sin.months, 5);
+  assert.ok(con.totalInterest > 0);
+  assert.ok(con.months > sin.months);
+  assert.ok(con.finished);
+  // Lo pagado = deuda original + intereses
+  assert.ok(Math.abs(con.totalPaid - (10000 + con.totalInterest)) < 0.05);
+  assert.ok(con.timeline[0].interest > 0);
+});
+
+test('si el pago no cubre los intereses, la ruta se detiene por intereses', () => {
+  const plan = calculatePayoffPlan([debt('a', 100000, 500, { annualRate: 100 })], 10000, 9000, '2027-01');
+  assert.equal(plan.stalled, true);
+  assert.equal(plan.stallReason, 'interest');
+});
+
+test('avalancha ataca primero el CAT más alto y paga menos intereses', () => {
+  const debts = [
+    debt('cara', 20000, 1000, { annualRate: 85 }),
+    debt('barata', 3000, 400, { annualRate: 30 }),
+  ];
+  const snow = calculatePayoffPlan(debts, 15000, 10000, '2027-01', { strategy: 'snowball' });
+  const aval = calculatePayoffPlan(debts, 15000, 10000, '2027-01', { strategy: 'avalanche' });
+  assert.equal(snow.nextTarget.id, 'barata');
+  assert.equal(aval.nextTarget.id, 'cara');
+  assert.equal(aval.strategy, 'avalanche');
+  assert.ok(aval.totalInterest < snow.totalInterest);
+});
+
+test('una estrategia desconocida usa bola de nieve', () => {
+  const plan = calculatePayoffPlan([debt('a', 1000, 100)], 5000, 0, '2027-01', { strategy: 'otra' });
+  assert.equal(plan.strategy, 'snowball');
 });

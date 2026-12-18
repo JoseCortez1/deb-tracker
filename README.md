@@ -1,18 +1,20 @@
 # Deb Tracker · Plan de Liquidación
 
-App web para salir de deudas: registras tus deudas, tu ingreso y tus gastos de vida, y la app calcula tu **ruta de pago mes a mes con el método bola de nieve** y la fecha en que quedas libre. Incluye un registro de gastos para conocer tus hábitos.
+App web para salir de deudas: registras tus deudas, tu ingreso y tus gastos de vida, y la app calcula tu **ruta de pago mes a mes, con intereses**, por bola de nieve o avalancha, y la fecha en que quedas libre. Incluye un registro de gastos para conocer tus hábitos.
 
 Producción: https://deb-tracker.educortez.com
 
 ## Funciones
 
 - **Cuentas de usuario** (email + contraseña). Cada quien ve solo sus datos; todo se guarda en PostgreSQL.
-- **Deudas**: saldo inicial, saldo actual, pago mínimo, emoji o icono PNG/SVG. Se editan en línea, se marcan como pagadas y se eliminan.
+- **Deudas**: saldo inicial, saldo actual, pago mínimo, **CAT anual** (el que viene en el estado de cuenta), emoji o icono PNG/SVG. Se editan en línea, se marcan como pagadas y se eliminan. Cada deuda muestra el interés estimado del mes y avisa si el pago mínimo no alcanza a cubrirlo.
 - **Dashboard**: total restante, progreso global, dinero disponible para atacar, próximo objetivo y fecha estimada de libertad.
-- **Ruta al $0**: plan bola de nieve. Cada mes se pagan los mínimos y todo lo que sobra va a la deuda más chica; cuando se liquida, su mínimo se suma al siguiente ataque. Cada mes se puede marcar como cumplido.
+- **Ruta al $0**: cada mes las deudas crecen con su interés, se pagan los mínimos y todo lo que sobra va a la deuda objetivo; cuando se liquida, su mínimo se suma al siguiente ataque. Dos estrategias: **bola de nieve** (menor saldo primero) o **avalancha** (mayor CAT primero); la app te dice cuánto interés ahorra una frente a la otra. Cada mes se puede marcar como cumplido.
+- **Intereses**: el CAT anual se convierte a tasa mensual efectiva, `(1 + CAT/100)^(1/12) − 1`, y se suma al saldo cada mes de la proyección. El saldo guardado no cambia solo: lo actualizas con tu estado de cuenta.
 - **Gráficas**: saldo inicial vs actual, distribución de la deuda y flujo mensual.
 - **Gastos**: registro con categorías predefinidas y personalizadas, filtros por mes, rango de fechas, categoría y recurrencia. Un gasto puede registrarse como **abono a una deuda** y baja su saldo.
-- **Configuración**: ingreso neto, mes de inicio del plan, presupuesto de gastos de vida por concepto y notas de tus cuentas bancarias.
+- **Emojis**: todos los campos de emoji usan un selector Emoji Mart con búsqueda y sugerencias rápidas.
+- **Configuración**: ingreso neto, mes de inicio del plan, estrategia de pago, presupuesto de gastos de vida por concepto y notas de tus cuentas bancarias.
 
 ## Stack
 
@@ -96,13 +98,13 @@ Todas las rutas, salvo `/api/auth/*` y `/api/health`, piden `Authorization: Bear
 | `POST` | `/api/auth/signup` | Crea cuenta `{ email, username, password }` (contraseña de 8+ caracteres). |
 | `POST` | `/api/auth/login` | Inicia sesión `{ email, password }`. Máximo 10 intentos fallidos cada 15 min. |
 | `GET` | `/api/auth/me` | Usuario actual. |
-| `GET` `POST` | `/api/debts` | Lista o crea deudas. |
+| `GET` `POST` | `/api/debts` | Lista o crea deudas (`annualRate` es el CAT anual en %, de 0 a 999.99). |
 | `PUT` `DELETE` | `/api/debts/:id` | Actualiza (solo los campos enviados) o elimina. |
 | `GET` `POST` | `/api/expenses` | Lista (`?month=AAAA-MM` o `?dateFrom=&dateTo=`) o crea gastos. |
 | `PUT` `DELETE` | `/api/expenses/:id` | Actualiza o elimina un gasto. |
 | `GET` `POST` | `/api/categories` | Categorías personalizadas. |
 | `DELETE` | `/api/categories/:id` | Elimina una categoría. |
-| `GET` `PUT` | `/api/config/:key` | Configuración por usuario (`income`, `budget`, `startMonth`, `completedMonths`, `userAccounts`). |
+| `GET` `PUT` | `/api/config/:key` | Configuración por usuario (`income`, `budget`, `startMonth`, `strategy`, `completedMonths`, `userAccounts`). |
 
 ## Estructura
 
@@ -118,6 +120,6 @@ src/
   hooks/           usePlanData: carga y guardado de deudas y configuración
   views/           Dashboard, Deudas, Gráficas, Ruta y Configuración
   features/expenses/  módulo de gastos
-  utils/payoff.js  cálculo de la ruta bola de nieve
+  utils/payoff.js  ruta de pago con intereses (bola de nieve / avalancha)
 test/              pruebas con node:test
 ```

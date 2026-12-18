@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { DebtAvatar } from '../components/DebtAvatar.jsx';
 import { EmojiField, EMOJI_SUGGESTIONS } from '../components/EmojiField.jsx';
+import { StrategyToggle } from '../components/StrategyToggle.jsx';
 import { EXTRA_DEBT_COLORS } from '../constants.js';
 import { fmt } from '../utils/format.js';
 
@@ -77,7 +78,7 @@ function AccountsCard({ userAccounts, setUserAccounts }) {
 export function SettingsView({ plan, totals, onEditBudgetItem, onReset }) {
   const {
     debts, patchDebt, income, setIncome, budgetItems, setBudgetItems,
-    userAccounts, setUserAccounts, startMonth, setStartMonth,
+    userAccounts, setUserAccounts, startMonth, setStartMonth, strategy, setStrategy,
   } = plan;
   const { livingExpenses, minPayments, available } = totals;
 
@@ -99,6 +100,8 @@ export function SettingsView({ plan, totals, onEditBudgetItem, onReset }) {
             <label htmlFor="start-month">Mes de inicio del plan</label>
             <input id="start-month" type="month" value={startMonth} onChange={(e) => { if (e.target.value) setStartMonth(e.target.value); }} />
           </div>
+          <span className="modal-label-block">Estrategia de pago</span>
+          <StrategyToggle value={strategy} onChange={setStrategy} />
           <span className="modal-label-block">Gastos de vida mensuales</span>
           <div className="budget-table">
             <div className="budget-table-header">

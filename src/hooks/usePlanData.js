@@ -3,7 +3,8 @@ import { api } from '../api.js';
 import { DEFAULT_BUDGET_ITEMS, EXTRA_DEBT_COLORS } from '../constants.js';
 import { addMonths, monthKeyFromDate } from '../utils/payoff.js';
 
-const CONFIG_KEYS = ['income', 'expenses', 'budget', 'userAccounts', 'startMonth', 'completedMonths'];
+const CONFIG_KEYS = ['income', 'expenses', 'budget', 'userAccounts', 'startMonth', 'completedMonths', 'strategy'];
+const STRATEGY_KEYS = ['snowball', 'avalanche'];
 const SAVE_DELAY = 600;
 const MONTH_RE = /^\d{4}-\d{2}$/;
 
@@ -59,6 +60,7 @@ export function usePlanData() {
   const [userAccounts, setUserAccounts] = useState([]);
   const [startMonth, setStartMonth] = useState(() => monthKeyFromDate());
   const [completedMonths, setCompletedMonths] = useState([]);
+  const [strategy, setStrategy] = useState('snowball');
 
   const debtsRef = useRef(debts);
   debtsRef.current = debts;
@@ -98,6 +100,7 @@ export function usePlanData() {
       setUserAccounts(Array.isArray(accounts) ? accounts : []);
       setStartMonth(start);
       setCompletedMonths(completed);
+      setStrategy(STRATEGY_KEYS.includes(cfg.strategy) ? cfg.strategy : 'snowball');
       setStatus('ready');
     } catch (err) {
       setLoadError(err.message || 'No se pudieron cargar tus datos');
@@ -116,6 +119,7 @@ export function usePlanData() {
   usePersistedConfig('userAccounts', JSON.stringify(userAccounts), ready, reportSaveError);
   usePersistedConfig('startMonth', startMonth, ready, reportSaveError);
   usePersistedConfig('completedMonths', JSON.stringify(completedMonths), ready, reportSaveError);
+  usePersistedConfig('strategy', strategy, ready, reportSaveError);
 
   // ─── Deudas: cambios agrupados por deuda y enviados con debounce ───
   const pending = useRef(new Map());
@@ -185,6 +189,7 @@ export function usePlanData() {
     setUserAccounts([]);
     setStartMonth(monthKeyFromDate());
     setCompletedMonths([]);
+    setStrategy('snowball');
   }, []);
 
   return {
@@ -196,5 +201,6 @@ export function usePlanData() {
     userAccounts, setUserAccounts,
     startMonth, setStartMonth,
     completedMonths, setCompletedMonths,
+    strategy, setStrategy,
   };
 }

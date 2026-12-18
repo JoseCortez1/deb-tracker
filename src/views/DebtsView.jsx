@@ -1,5 +1,6 @@
 import { DebtAvatar } from '../components/DebtAvatar.jsx';
 import { fmt, pct } from '../utils/format.js';
+import { monthlyInterest, monthlyRateFromCat } from '../utils/payoff.js';
 
 const toNumber = (v) => Math.max(0, Number(v) || 0);
 
@@ -29,6 +30,8 @@ export function DebtsView({ debts, totals, patchDebt, onAdd, onEdit }) {
         <div className="debt-list">
           {debts.map((d) => {
             const p = d.paid ? 100 : pct(d.initialBalance - d.currentBalance, d.initialBalance);
+            const interest = monthlyInterest(d.currentBalance, d.annualRate);
+            const minTooLow = !d.paid && interest > 0 && d.minPayment <= interest;
             return (
               <div key={d.id} className={`debt-item${d.paid ? ' paid' : ''}`} style={{ borderLeft: `3px solid ${d.color}` }}>
                 <div className="debt-header">
@@ -57,12 +60,25 @@ export function DebtsView({ debts, totals, patchDebt, onAdd, onEdit }) {
                         <input id={`min-${d.id}`} className="debt-mini-input" type="number" min="0" value={d.minPayment}
                           onChange={(e) => patchDebt(d.id, { minPayment: toNumber(e.target.value) })} />
                       </div>
+                      <div>
+                        <label className="debt-mini-label" htmlFor={`cat-${d.id}`}>CAT anual %</label>
+                        <input id={`cat-${d.id}`} className="debt-mini-input" type="number" min="0" max="999" step="0.1"
+                          value={d.annualRate || ''} placeholder="0"
+                          onChange={(e) => patchDebt(d.id, { annualRate: Math.min(999, toNumber(e.target.value)) })} />
+                      </div>
                       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
                         <div className="debt-mini-label">Progreso</div>
                         <div style={{ fontFamily: 'var(--mono)', fontSize: 20, fontWeight: 800, color: d.color }}>{p}%</div>
                       </div>
                     </div>
                     <div className="debt-bar" style={{ marginTop: 12 }}><div className="debt-bar-fill" style={{ width: `${p}%`, '--bar-color': d.color }} /></div>
+                    {d.annualRate > 0 ? (
+                      <p className={`debt-interest${minTooLow ? ' debt-interest--warn' : ''}`}>
+                        {minTooLow ? '⚠️ ' : ''}Interés estimado este mes: <strong>{fmt(interest)}</strong>
+                        {' '}({(monthlyRateFromCat(d.annualRate) * 100).toFixed(2)}% mensual)
+                        {minTooLow ? ' · el pago mínimo no alcanza a cubrirlo, la deuda crece si solo pagas el mínimo.' : ''}
+                      </p>
+                    ) : null}
                   </>
                 )}
               </div>

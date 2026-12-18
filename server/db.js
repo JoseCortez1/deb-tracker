@@ -70,6 +70,7 @@ async function migrate(p) {
   // Migraciones incrementales (para bases de datos que ya existen)
   await p.query(`ALTER TABLE expenses ADD COLUMN IF NOT EXISTS icon TEXT DEFAULT ''`);
   await p.query(`ALTER TABLE debts ADD COLUMN IF NOT EXISTS icon_url TEXT DEFAULT ''`);
+  await p.query(`ALTER TABLE debts ADD COLUMN IF NOT EXISTS annual_rate REAL DEFAULT 0`);
 
   console.log('PostgreSQL migration OK');
 }

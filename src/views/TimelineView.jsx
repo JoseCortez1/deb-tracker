@@ -1,7 +1,23 @@
-import { formatMonthKey } from '../utils/payoff.js';
+import { StrategyToggle } from '../components/StrategyToggle.jsx';
+import { formatMonthKey, STRATEGIES } from '../utils/payoff.js';
 import { fmt } from '../utils/format.js';
 
-export function TimelineView({ payoff, startMonth, completedMonths, setCompletedMonths, onGoTo }) {
+function compareText(payoff, alt) {
+  if (!payoff.finished || !alt.finished) return null;
+  const interestDiff = Math.round(payoff.totalInterest - alt.totalInterest);
+  const monthDiff = payoff.months - alt.months;
+  const altLabel = STRATEGIES[alt.strategy].label.toLowerCase();
+  if (interestDiff >= 1 || monthDiff > 0) {
+    const parts = [];
+    if (interestDiff >= 1) parts.push(`pagarías ${fmt(interestDiff)} menos de intereses`);
+    if (monthDiff > 0) parts.push(`terminarías ${monthDiff} ${monthDiff === 1 ? 'mes' : 'meses'} antes`);
+    return `💡 Con ${altLabel} ${parts.join(' y ')}.`;
+  }
+  if (interestDiff <= -1) return `✓ Esta estrategia te ahorra ${fmt(-interestDiff)} de intereses frente a ${altLabel}.`;
+  return null;
+}
+
+export function TimelineView({ payoff, payoffAlt, startMonth, completedMonths, setCompletedMonths, strategy, setStrategy, onGoTo }) {
   const { timeline } = payoff;
 
   const toggleMonth = (date) => {
@@ -10,21 +26,26 @@ export function TimelineView({ payoff, startMonth, completedMonths, setCompleted
 
   let summary = null;
   if (payoff.freeMonth) {
-    summary = `Libre de deudas en ${formatMonthKey(payoff.freeMonth)} · ${payoff.months} ${payoff.months === 1 ? 'mes' : 'meses'} desde ${formatMonthKey(startMonth)}`;
+    summary = `Libre de deudas en ${formatMonthKey(payoff.freeMonth)} · ${payoff.months} ${payoff.months === 1 ? 'mes' : 'meses'} desde ${formatMonthKey(startMonth)} · ${fmt(payoff.totalInterest)} de intereses`;
   } else if (timeline.length) {
     summary = `Con tu presupuesto actual no terminas en ${payoff.months} meses. Sube el pago a deudas o reduce gastos.`;
   }
+  const comparison = payoffAlt ? compareText(payoff, payoffAlt) : null;
 
   return (
     <div className="animate-in">
-      <div className="section-title">Ruta al $0 <span>· Plan bola de nieve mes a mes</span></div>
+      <div className="section-title">Ruta al $0 <span>· Plan mes a mes con intereses</span></div>
+      <StrategyToggle value={strategy} onChange={setStrategy} />
       {summary ? <p className="timeline-summary">{summary} · Toca un mes para marcarlo como cumplido.</p> : null}
+      {comparison ? <p className="timeline-compare">{comparison}</p> : null}
       <div className="timeline">
         {timeline.length === 0 ? (
           <div className="timeline-empty">
             <p>
               {payoff.stalled
-                ? 'Tu presupuesto para deudas es $0: tus gastos de vida igualan o superan tu ingreso.'
+                ? payoff.stallReason === 'interest'
+                  ? 'Lo que puedes pagar al mes no cubre los intereses: la deuda crece cada mes. Sube el pago a deudas o reduce gastos.'
+                  : 'Tu presupuesto para deudas es $0: tus gastos de vida igualan o superan tu ingreso.'
                 : payoff.nextTarget
                   ? 'Captura tu ingreso mensual y tus gastos de vida para generar tu ruta.'
                   : 'No tienes deudas activas. ¡Nada que pagar!'}
@@ -64,7 +85,9 @@ export function TimelineView({ payoff, startMonth, completedMonths, setCompleted
                   {item.badge && <span className="tl-badge" style={{ marginTop: 4 }}>{item.badge}</span>}
                   {done && <span className="tl-badge" style={{ marginLeft: 8, background: 'rgba(240,192,64,0.1)', color: 'var(--accent)' }}>CUMPLIDO</span>}
                   <div style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--muted)', marginTop: 6 }}>
-                    Pagas {fmt(item.paidThisMonth)} · Restante: {fmt(item.remaining)}
+                    Pagas {fmt(item.paidThisMonth)}
+                    {item.interest > 0 ? ` · Intereses ${fmt(item.interest)}` : ''}
+                    {' · '}Restante: {fmt(item.remaining)}
                   </div>
                 </div>
               </div>

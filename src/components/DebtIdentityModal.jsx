@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { Modal } from './Modal.jsx';
 import { EmojiField, EMOJI_SUGGESTIONS } from './EmojiField.jsx';
+import { monthlyRateFromCat } from '../utils/payoff.js';
 
 function isPngOrSvg(file) {
   const type = (file.type || '').toLowerCase();
@@ -35,6 +36,7 @@ export function DebtIdentityModal({
   const [initialBalance, setInitialBalance] = useState(0);
   const [currentBalance, setCurrentBalance] = useState(0);
   const [minPayment, setMinPayment] = useState(0);
+  const [annualRate, setAnnualRate] = useState('');
   const [fileKey, setFileKey] = useState(0);
 
   useEffect(() => {
@@ -46,6 +48,7 @@ export function DebtIdentityModal({
       setInitialBalance(debt.initialBalance ?? 0);
       setCurrentBalance(debt.currentBalance ?? 0);
       setMinPayment(debt.minPayment ?? 0);
+      setAnnualRate(debt.annualRate ? String(debt.annualRate) : '');
     } else if (variant === 'add') {
       setName('');
       setEmoji('💳');
@@ -53,6 +56,7 @@ export function DebtIdentityModal({
       setInitialBalance('');
       setCurrentBalance('');
       setMinPayment('');
+      setAnnualRate('');
     }
     setFileKey((k) => k + 1);
   }, [open, variant, debt?.id]);
@@ -95,6 +99,10 @@ export function DebtIdentityModal({
       alert('Escribe el saldo inicial de la deuda.');
       return;
     }
+    if (Number(annualRate) > 999) {
+      alert('El CAT anual no puede ser mayor a 999%.');
+      return;
+    }
     if (currentNum > initialNum) {
       alert('El saldo actual no puede ser mayor que el saldo inicial.');
       return;
@@ -107,6 +115,7 @@ export function DebtIdentityModal({
         initialBalance: initialNum,
         currentBalance: currentNum,
         minPayment: Number(minPayment) || 0,
+        annualRate: Math.max(0, Number(annualRate) || 0),
       });
     } else if (variant === 'edit' && debt) {
       onSaveEdit(debt.id, {
@@ -116,6 +125,7 @@ export function DebtIdentityModal({
         initialBalance: initialNum,
         currentBalance: currentNum,
         minPayment: Number(minPayment) || 0,
+        annualRate: Math.max(0, Number(annualRate) || 0),
       });
     }
     onClose();
@@ -180,7 +190,7 @@ export function DebtIdentityModal({
           ) : null}
         </div>
 
-        <div className="modal-grid-3">
+        <div className="modal-grid-2">
           <div className="input-group">
             <label htmlFor={`${titleId}-ini`}>Saldo inicial</label>
             <input
@@ -212,7 +222,26 @@ export function DebtIdentityModal({
               onChange={(e) => setMinPayment(e.target.value)}
             />
           </div>
+          <div className="input-group">
+            <label htmlFor={`${titleId}-cat`}>CAT anual (%)</label>
+            <input
+              id={`${titleId}-cat`}
+              type="number"
+              min="0"
+              max="999"
+              step="0.1"
+              inputMode="decimal"
+              placeholder="Ej. 85.5"
+              value={annualRate}
+              onChange={(e) => setAnnualRate(e.target.value)}
+            />
+          </div>
         </div>
+        <p className="modal-hint">
+          {Number(annualRate) > 0
+            ? `CAT ${Number(annualRate)}% anual ≈ ${(monthlyRateFromCat(annualRate) * 100).toFixed(2)}% de interés al mes. La ruta de pago lo suma cada mes.`
+            : 'El CAT viene en tu estado de cuenta o contrato. Déjalo vacío si la deuda no cobra intereses (p. ej. meses sin intereses).'}
+        </p>
 
         <div className="modal-actions">
           {variant === 'edit' && onDelete ? (
