@@ -1,8 +1,10 @@
 import { useEffect, useId, useState } from 'react';
 import { Modal } from './Modal.jsx';
 import { EmojiField, EMOJI_SUGGESTIONS } from './EmojiField.jsx';
-import { estimateBalanceToday, monthlyRateFromCat, todayIso } from '../utils/payoff.js';
-import { fmt } from '../utils/format.js';
+import {
+  estimateBalanceAt, estimateBalanceToday, lastCutoff, monthlyRateFromCat, nextCutoff, normalizeCutoffDay, todayIso,
+} from '../utils/payoff.js';
+import { fmt, fmtShortDate } from '../utils/format.js';
 
 function isPngOrSvg(file) {
   const type = (file.type || '').toLowerCase();
@@ -39,6 +41,7 @@ export function DebtIdentityModal({
   const [minPayment, setMinPayment] = useState(0);
   const [annualRate, setAnnualRate] = useState('');
   const [balanceDate, setBalanceDate] = useState('');
+  const [cutoffDay, setCutoffDay] = useState('');
   const [dateTouched, setDateTouched] = useState(false);
   const [fileKey, setFileKey] = useState(0);
 
@@ -53,6 +56,7 @@ export function DebtIdentityModal({
       setMinPayment(debt.minPayment ?? 0);
       setAnnualRate(debt.annualRate ? String(debt.annualRate) : '');
       setBalanceDate(debt.balanceDate || todayIso());
+      setCutoffDay(debt.cutoffDay ? String(debt.cutoffDay) : '');
     } else if (variant === 'add') {
       setName('');
       setEmoji('💳');
@@ -62,6 +66,7 @@ export function DebtIdentityModal({
       setMinPayment('');
       setAnnualRate('');
       setBalanceDate(todayIso());
+      setCutoffDay('');
     }
     setDateTouched(false);
     setFileKey((k) => k + 1);
@@ -76,7 +81,17 @@ export function DebtIdentityModal({
   // Si cambias el saldo y no tocas la fecha, el saldo nuevo es «a hoy».
   const balanceChanged = variant === 'edit' && debt && currentNum !== Number(debt.currentBalance);
   const effectiveDate = !dateTouched && balanceChanged ? today : balanceDate || today;
-  const estimate = estimateBalanceToday({ currentBalance: currentNum, annualRate, balanceDate: effectiveDate });
+  const draft = { currentBalance: currentNum, annualRate, balanceDate: effectiveDate };
+  const estimate = estimateBalanceToday(draft);
+  const cutoff = normalizeCutoffDay(cutoffDay);
+  const prevCut = lastCutoff(cutoff);
+  const nextCut = nextCutoff(cutoff);
+  const atNextCut = nextCut ? estimateBalanceAt(draft, nextCut) : null;
+  const hasRate = Number(annualRate) > 0 && currentNum > 0;
+  const pickDate = (iso) => {
+    setBalanceDate(iso);
+    setDateTouched(true);
+  };
 
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
@@ -115,6 +130,10 @@ export function DebtIdentityModal({
       alert('El CAT anual no puede ser mayor a 999%.');
       return;
     }
+    if (cutoffDay !== '' && !cutoff) {
+      alert('El día de corte va del 1 al 31.');
+      return;
+    }
     if (effectiveDate > today) {
       alert('La fecha del saldo no puede ser futura.');
       return;
@@ -129,6 +148,7 @@ export function DebtIdentityModal({
         minPayment: Number(minPayment) || 0,
         annualRate: Math.max(0, Number(annualRate) || 0),
         balanceDate: effectiveDate,
+        cutoffDay: cutoff,
       });
     } else if (variant === 'edit' && debt) {
       onSaveEdit(debt.id, {
@@ -140,6 +160,7 @@ export function DebtIdentityModal({
         minPayment: Number(minPayment) || 0,
         annualRate: Math.max(0, Number(annualRate) || 0),
         balanceDate: effectiveDate,
+        cutoffDay: cutoff,
       });
     }
     onClose();
@@ -226,6 +247,34 @@ export function DebtIdentityModal({
             />
           </div>
           <div className="input-group">
+            <label htmlFor={`${titleId}-cat`}>CAT anual (%)</label>
+            <input
+              id={`${titleId}-cat`}
+              type="number"
+              min="0"
+              max="999"
+              step="0.1"
+              inputMode="decimal"
+              placeholder="Ej. 85.5"
+              value={annualRate}
+              onChange={(e) => setAnnualRate(e.target.value)}
+            />
+          </div>
+          <div className="input-group">
+            <label htmlFor={`${titleId}-cut`}>Día de corte</label>
+            <input
+              id={`${titleId}-cut`}
+              type="number"
+              min="1"
+              max="31"
+              step="1"
+              inputMode="numeric"
+              placeholder="Ej. 22 (opcional)"
+              value={cutoffDay}
+              onChange={(e) => setCutoffDay(e.target.value)}
+            />
+          </div>
+          <div className="input-group">
             <label htmlFor={`${titleId}-cur`}>Saldo actual</label>
             <input
               id={`${titleId}-cur`}
@@ -243,33 +292,28 @@ export function DebtIdentityModal({
               type="date"
               max={today}
               value={effectiveDate}
-              onChange={(e) => {
-                setBalanceDate(e.target.value);
-                setDateTouched(true);
-              }}
+              onChange={(e) => pickDate(e.target.value)}
             />
-          </div>
-          <div className="input-group">
-            <label htmlFor={`${titleId}-cat`}>CAT anual (%)</label>
-            <input
-              id={`${titleId}-cat`}
-              type="number"
-              min="0"
-              max="999"
-              step="0.1"
-              inputMode="decimal"
-              placeholder="Ej. 85.5"
-              value={annualRate}
-              onChange={(e) => setAnnualRate(e.target.value)}
-            />
+            <div className="date-shortcuts">
+              {prevCut ? (
+                <button type="button" className={`date-chip${effectiveDate === prevCut ? ' active' : ''}`}
+                  onClick={() => pickDate(prevCut)}>
+                  Último corte · {fmtShortDate(prevCut)}
+                </button>
+              ) : null}
+              <button type="button" className={`date-chip${effectiveDate === today ? ' active' : ''}`}
+                onClick={() => pickDate(today)}>
+                Hoy
+              </button>
+            </div>
           </div>
           <div className="input-group">
             <span className="modal-label-block">Estimado a hoy</span>
             <div className="computed-value" aria-live="polite">
               <span className="computed-value-tag">Cálculo de la app</span>
-              <strong>{Number(annualRate) > 0 && currentNum > 0 ? fmt(estimate.balance) : '—'}</strong>
+              <strong>{hasRate ? fmt(estimate.balance) : '—'}</strong>
               <small>
-                {!(Number(annualRate) > 0)
+                {!hasRate
                   ? 'Captura el CAT'
                   : estimate.days > 0
                     ? `+${fmt(estimate.interest)} en ${estimate.days} ${estimate.days === 1 ? 'día' : 'días'}`
@@ -277,12 +321,30 @@ export function DebtIdentityModal({
               </small>
             </div>
           </div>
+          <div className="input-group">
+            <span className="modal-label-block">{nextCut ? `Al corte del ${fmtShortDate(nextCut)}` : 'Al próximo corte'}</span>
+            <div className="computed-value" aria-live="polite">
+              <span className="computed-value-tag">Cálculo de la app</span>
+              <strong>{hasRate && atNextCut ? fmt(atNextCut.balance) : '—'}</strong>
+              <small>
+                {!nextCut
+                  ? 'Pon tu día de corte'
+                  : !hasRate
+                    ? 'Captura el CAT'
+                    : `+${fmt(atNextCut.interest)} desde la fecha del saldo`}
+              </small>
+            </div>
+          </div>
         </div>
+        <p className="modal-hint">
+          <strong>Fecha del saldo</strong>: el día al que corresponde el saldo que capturaste. Si lo copiaste del
+          estado de cuenta, es la fecha de ese corte (el último, no el próximo); si lo viste hoy en la app del
+          banco, es hoy.
+        </p>
         <p className="modal-hint">
           {Number(annualRate) > 0
             ? `CAT ${Number(annualRate)}% anual ≈ ${(monthlyRateFromCat(annualRate) * 100).toFixed(2)}% de interés al mes. La app suma ese interés día con día desde la fecha del saldo; tu saldo capturado no se modifica.`
             : 'El CAT viene en tu estado de cuenta o contrato. Déjalo vacío si la deuda no cobra intereses (p. ej. meses sin intereses).'}
-          {' '}Usa la fecha de corte de tu estado de cuenta.
         </p>
 
         <div className="modal-actions">

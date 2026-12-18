@@ -43,29 +43,71 @@ export function todayIso(now = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
+const parseIso = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+
+/** Días completos de una fecha AAAA-MM-DD a otra (0 si la segunda no es posterior o alguna es inválida). */
+export function daysBetween(fromIso, toIso) {
+  if (!ISO_DATE_RE.test(fromIso || '') || !ISO_DATE_RE.test(toIso || '')) return 0;
+  // round: absorbe los días de 23 o 25 horas por horario de verano.
+  return Math.max(0, Math.round((parseIso(toIso) - parseIso(fromIso)) / DAY_MS));
+}
+
 /** Días completos desde una fecha AAAA-MM-DD hasta hoy (0 si es hoy, futura o inválida). */
 export function daysSince(iso, now = new Date()) {
-  if (!ISO_DATE_RE.test(iso || '')) return 0;
-  const [y, m, d] = iso.split('-').map(Number);
-  const from = new Date(y, m - 1, d);
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  // round: absorbe los días de 23 o 25 horas por horario de verano.
-  return Math.max(0, Math.round((today - from) / DAY_MS));
+  return daysBetween(iso, todayIso(now));
 }
 
 /**
- * Saldo estimado a hoy: el saldo capturado más el interés del CAT por los días
- * transcurridos desde la fecha de ese saldo, con la tasa efectiva
+ * Saldo estimado a una fecha: el saldo capturado más el interés del CAT por los
+ * días que van de la fecha de ese saldo a la fecha pedida, con la tasa efectiva
  * (1 + CAT)^(días/365). Es solo informativo: no cambia el saldo guardado.
  */
-export function estimateBalanceToday(debt, now = new Date()) {
+export function estimateBalanceAt(debt, targetIso) {
   const saved = Math.max(0, Number(debt?.currentBalance) || 0);
   const cat = Math.max(0, Number(debt?.annualRate) || 0);
-  const days = daysSince(debt?.balanceDate, now);
+  const days = daysBetween(debt?.balanceDate, targetIso);
   if (debt?.paid || saved <= 0) return { saved: 0, balance: 0, interest: 0, days };
   if (cat <= 0 || days <= 0) return { saved, balance: saved, interest: 0, days };
   const balance = Math.round(saved * Math.pow(1 + cat / 100, days / 365) * 100) / 100;
   return { saved, balance, interest: Math.round((balance - saved) * 100) / 100, days };
+}
+
+/** Saldo estimado a hoy (ver estimateBalanceAt). */
+export function estimateBalanceToday(debt, now = new Date()) {
+  return estimateBalanceAt(debt, todayIso(now));
+}
+
+/** Día de corte válido (1-31) o 0. */
+export function normalizeCutoffDay(v) {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 1 && n <= 31 ? n : 0;
+}
+
+/** Fecha de corte de un mes; si el mes es más corto, el último día del mes. */
+function cutoffOf(year, monthIndex, day) {
+  const last = new Date(year, monthIndex + 1, 0).getDate();
+  return todayIso(new Date(year, monthIndex, Math.min(day, last)));
+}
+
+/** Último corte hasta hoy (incluye hoy), en AAAA-MM-DD; '' sin día de corte. */
+export function lastCutoff(day, now = new Date()) {
+  const d = normalizeCutoffDay(day);
+  if (!d) return '';
+  const today = todayIso(now);
+  const thisMonth = cutoffOf(now.getFullYear(), now.getMonth(), d);
+  return thisMonth <= today ? thisMonth : cutoffOf(now.getFullYear(), now.getMonth() - 1, d);
+}
+
+/** Próximo corte desde hoy (incluye hoy), en AAAA-MM-DD; '' sin día de corte. */
+export function nextCutoff(day, now = new Date()) {
+  const d = normalizeCutoffDay(day);
+  if (!d) return '';
+  const today = todayIso(now);
+  const thisMonth = cutoffOf(now.getFullYear(), now.getMonth(), d);
+  return thisMonth >= today ? thisMonth : cutoffOf(now.getFullYear(), now.getMonth() + 1, d);
 }
 
 export const MAX_MONTHS = 120;

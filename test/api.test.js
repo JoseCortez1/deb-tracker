@@ -91,6 +91,11 @@ test('CRUD de deudas con todos los campos', { skip }, async () => {
   assert.equal(dated.data.currentBalance, 4100);
   const paidOnly = await call('PUT', '/api/debts/' + id, { token, body: { currentBalance: 3900 } });
   assert.equal(paidOnly.data.balanceDate, '2026-11-05');
+  assert.equal(created.data.cutoffDay, 0);
+  const cut = await call('PUT', '/api/debts/' + id, { token, body: { cutoffDay: 22 } });
+  assert.equal(cut.data.cutoffDay, 22);
+  assert.equal((await call('PUT', '/api/debts/' + id, { token, body: { name: 'Tarjeta' } })).data.cutoffDay, 22);
+  assert.equal((await call('PUT', '/api/debts/' + id, { token, body: { cutoffDay: 40 } })).data.cutoffDay, 0);
   for (const bad of ['2999-01-01', '2026-02-30', '05/11/2026', 'x']) {
     const r = await call('PUT', '/api/debts/' + id, { token, body: { balanceDate: bad } });
     assert.equal(r.data.balanceDate, '2026-11-05', bad);

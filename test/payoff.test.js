@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addMonths, calculatePayoffPlan, daysSince, estimateBalanceToday, formatMonthKey, monthlyInterest, monthlyRateFromCat, todayIso,
+  addMonths, calculatePayoffPlan, daysBetween, daysSince, estimateBalanceAt, estimateBalanceToday, formatMonthKey,
+  lastCutoff, monthlyInterest, monthlyRateFromCat, nextCutoff, todayIso,
 } from '../src/utils/payoff.js';
 
 const debt = (id, currentBalance, minPayment, extra = {}) => ({
@@ -148,4 +149,35 @@ test('estimateBalanceToday suma el interés del CAT sin tocar el saldo guardado'
   assert.equal(estimateBalanceToday({ ...d, balanceDate: '2026-12-18' }, now).balance, 20000);
   assert.equal(estimateBalanceToday({ ...d, paid: true }, now).balance, 0);
   assert.equal(estimateBalanceToday({ ...d, currentBalance: 0 }, now).balance, 0);
+});
+
+test('último y próximo corte según el día de corte', () => {
+  const dec18 = new Date(2026, 11, 18);
+  // Corte en 4 días: el último fue el mes pasado.
+  assert.equal(lastCutoff(22, dec18), '2026-11-22');
+  assert.equal(nextCutoff(22, dec18), '2026-12-22');
+  // Corte hoy: cuenta como último y como próximo.
+  assert.equal(lastCutoff(18, dec18), '2026-12-18');
+  assert.equal(nextCutoff(18, dec18), '2026-12-18');
+  // Corte que ya pasó este mes; el próximo cruza de año.
+  assert.equal(lastCutoff(5, dec18), '2026-12-05');
+  assert.equal(nextCutoff(5, dec18), '2027-01-05');
+  assert.equal(lastCutoff(30, new Date(2027, 0, 5)), '2026-12-30');
+  // Meses cortos: el día 31 cae en el último día del mes.
+  assert.equal(nextCutoff(31, new Date(2027, 1, 10)), '2027-02-28');
+  assert.equal(lastCutoff(31, new Date(2027, 2, 15)), '2027-02-28');
+  // Sin día de corte o inválido.
+  assert.equal(lastCutoff(0, dec18), '');
+  assert.equal(nextCutoff(40, dec18), '');
+  assert.equal(nextCutoff('x', dec18), '');
+});
+
+test('estimateBalanceAt proyecta el saldo a una fecha, p. ej. el próximo corte', () => {
+  const d = debt('a', 20000, 600, { annualRate: 85, balanceDate: '2026-11-22' });
+  assert.equal(daysBetween('2026-11-22', '2026-12-22'), 30);
+  const atCut = estimateBalanceAt(d, '2026-12-22');
+  assert.equal(atCut.days, 30);
+  assert.ok(atCut.balance > estimateBalanceToday(d, new Date(2026, 11, 18)).balance);
+  // Una fecha anterior al saldo no resta nada.
+  assert.equal(estimateBalanceAt(d, '2026-11-01').balance, 20000);
 });

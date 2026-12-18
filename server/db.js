@@ -74,6 +74,8 @@ async function migrate(p) {
   // Fecha a la que corresponde el saldo actual (AAAA-MM-DD). Las deudas que ya
   // existían toman la fecha de esta migración.
   await p.query(`ALTER TABLE debts ADD COLUMN IF NOT EXISTS balance_date TEXT`);
+  // Día de corte de la tarjeta (1-31); 0 = sin día de corte.
+  await p.query(`ALTER TABLE debts ADD COLUMN IF NOT EXISTS cutoff_day INTEGER DEFAULT 0`);
   await p.query(
     `UPDATE debts SET balance_date = to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD')
      WHERE balance_date IS NULL OR balance_date = ''`

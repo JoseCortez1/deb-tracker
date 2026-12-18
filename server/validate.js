@@ -41,3 +41,10 @@ export function toPastIsoDate(v, now = new Date()) {
   const tomorrow = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
   return t <= tomorrow ? v : '';
 }
+
+/** Día de corte de una tarjeta: entero de 1 a 31, o 0 si no se usa. */
+export function toCutoffDay(v) {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 1 || n > 31) return 0;
+  return n;
+}

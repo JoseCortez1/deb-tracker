@@ -1,6 +1,8 @@
 import { DebtAvatar } from '../components/DebtAvatar.jsx';
 import { fmt, fmtShortDate, pct } from '../utils/format.js';
-import { estimateBalanceToday, monthlyInterest, monthlyRateFromCat } from '../utils/payoff.js';
+import {
+  daysBetween, estimateBalanceAt, estimateBalanceToday, monthlyInterest, monthlyRateFromCat, nextCutoff, todayIso,
+} from '../utils/payoff.js';
 
 const toNumber = (v) => Math.max(0, Number(v) || 0);
 
@@ -34,6 +36,10 @@ export function DebtsView({ debts, totals, patchDebt, onAdd, onEdit }) {
             const minTooLow = !d.paid && interest > 0 && d.minPayment <= interest;
             const estimate = estimateBalanceToday(d);
             const dateLabel = fmtShortDate(d.balanceDate);
+            const nextCut = nextCutoff(d.cutoffDay);
+            const daysToCut = nextCut ? daysBetween(todayIso(), nextCut) : 0;
+            const atCut = nextCut ? estimateBalanceAt(d, nextCut) : null;
+            const hasRate = d.annualRate > 0 && d.currentBalance > 0;
             return (
               <div key={d.id} className={`debt-item${d.paid ? ' paid' : ''}`} style={{ borderLeft: `3px solid ${d.color}` }}>
                 <div className="debt-header">
@@ -74,7 +80,7 @@ export function DebtsView({ debts, totals, patchDebt, onAdd, onEdit }) {
                       </div>
                     </div>
                     <div className="debt-bar" style={{ marginTop: 12 }}><div className="debt-bar-fill" style={{ width: `${p}%`, '--bar-color': d.color }} /></div>
-                    {d.annualRate > 0 && d.currentBalance > 0 ? (
+                    {hasRate ? (
                       <div className="debt-estimate">
                         <span className="computed-value-tag">Cálculo de la app</span>
                         <span>
@@ -84,6 +90,13 @@ export function DebtsView({ debts, totals, patchDebt, onAdd, onEdit }) {
                             : <> · tu saldo es de hoy; desde mañana se le suma el interés del CAT</>}
                         </span>
                       </div>
+                    ) : null}
+                    {nextCut ? (
+                      <p className="debt-cutoff">
+                        📅 Próximo corte: <strong>{fmtShortDate(nextCut)}</strong>
+                        {' '}({daysToCut === 0 ? 'hoy' : daysToCut === 1 ? 'mañana' : `en ${daysToCut} días`})
+                        {hasRate ? <> · saldo estimado para ese día ≈ <strong>{fmt(atCut.balance)}</strong></> : null}
+                      </p>
                     ) : null}
                     {d.annualRate > 0 ? (
                       <p className={`debt-interest${minTooLow ? ' debt-interest--warn' : ''}`}>
