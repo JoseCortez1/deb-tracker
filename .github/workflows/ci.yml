@@ -1,0 +1,41 @@
+name: CI
+
+# El despliegue lo hace el auto-deploy del VPS en cada push a main.
+# Este workflow solo verifica que el proyecto compile y que las pruebas pasen.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: deb_tracker
+          POSTGRES_PASSWORD: deb_tracker_ci
+          POSTGRES_DB: deb_tracker_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: postgresql://deb_tracker:deb_tracker_ci@localhost:5432/deb_tracker_test
