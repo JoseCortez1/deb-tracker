@@ -1,9 +1,12 @@
 node_modules/
 dist/
 .env
+.env.*
+!.env.example
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
 *.new
 pnpm-lock.yaml
-package-lock.json
+server/node_modules/
+server/package-lock.json
